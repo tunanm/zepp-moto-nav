@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Moto Nav</string>
+    <string name="start_long">Đo 30 phút</string>
+    <string name="start_short">Đo thử 2 phút</string>
+    <string name="stop">Dừng</string>
+    <string name="battery_settings">Mở cài đặt pin</string>
+    <string name="share_log">Gửi file log</string>
+    <string name="idle">Chưa đo.\n\n1. Bấm Đo.\n2. Mở Moto Nav trên đồng hồ.\n3. Khi số bắt đầu chạy thì tắt màn hình điện thoại.</string>
+    <string name="waiting">Đang chờ đồng hồ. Mở Moto Nav trên đồng hồ.</string>
+    <string name="running">Đang đo</string>
+    <string name="finished">Đã xong. Log nằm trong thư mục Download: %1$s</string>
+    <string name="start_failed">Không mở được cổng %1$d: %2$s</string>
+    <string name="battery_ok">Pin: app này đã được miễn tối ưu pin.</string>
+    <string name="battery_warn">Pin: app này đang bị tối ưu pin, có thể bị ngắt khi tắt màn hình.</string>
+    <string name="channel_name">Đo đường truyền</string>
+</resources>

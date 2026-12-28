@@ -1,0 +1,44 @@
+# Phiên bản và tài liệu đã tra
+
+Tra ngày 2026-12-28.
+
+| Thành phần | Phiên bản |
+| --- | --- |
+| `@zeppos/zml` | 0.0.50 |
+| `@zeppos/zeus-cli` | 1.10.3 |
+| `@zeppos/device-types` | 4.0.0 |
+| API_LEVEL tối thiểu của mini app | 3.6 |
+| Android Gradle Plugin | 9.5.3 (cần Gradle 9.6.0, JDK 17 trở lên) |
+| Kotlin | 2.5.0 |
+| compileSdk / targetSdk / minSdk | 36 / 36 / 29 |
+
+## Đồng hồ
+
+Theo [danh sách thiết bị](https://docs.zepp.com/docs/reference/related-resources/device-list/):
+
+| Bản | API_LEVEL | Màn hình | `deviceSource` |
+| --- | --- | --- | --- |
+| Active 2 (Round) | 4.2 | 466 x 466 | 8913152, 8913153, 8913155, 8913159, 10092800, 10092801, 10092803, 10092807 |
+| Active 2 (Square) | 4.2 | 390 x 450 | 10223872, 10223873, 10223875 |
+
+- Màn hình tắt khoảng 10 giây thì hệ thống thoát mini app
+  ([setWakeUpRelaunch](https://docs.zepp.com/docs/reference/device-app-api/newAPI/display/setWakeUpRelaunch/)).
+  Bước 1 giữ màn hình đồng hồ sáng bằng `setPageBrightTime`, `pauseDropWristScreenOff`, `pausePalmScreenOff`.
+- [App Service](https://docs.zepp.com/docs/guides/framework/device/app-service/) chạy được khi màn hình đồng hồ tắt,
+  dùng được BLE nhưng không có `setTimeout`/`setInterval`. Đây là lựa chọn cho bước 3 nếu giữ màn hình sáng quá tốn pin.
+- [Fetch API](https://docs.zepp.com/docs/reference/side-service-api/fetch/) của Side Service nhận một object
+  `{url, method, headers, body}`; `res.body` có thể là chuỗi hoặc object. Tài liệu không nói gì về `127.0.0.1`.
+  Các dự án [SimpleZepp](https://github.com/iArti/SimpleZepp) và
+  [Maps-Route-for-Amazfit-Active-2-Round](https://github.com/ZudaPradana/Maps-Route-for-Amazfit-Active-2-Round)
+  mô tả cách nối này, còn ở đây thì chưa đo.
+
+## Android
+
+- Foreground service kiểu
+  [`specialUse`](https://developer.android.com/develop/background-work/services/fgs/service-types).
+  Từ bước 2, khi dùng vị trí, sẽ đổi sang `location`.
+- Android 17 chặn loopback giữa các
+  [hồ sơ người dùng khác nhau](https://developer.android.com/about/versions/17/behavior-changes-all):
+  app này và app Zepp phải cùng một hồ sơ, không để một trong hai ở bản nhân đôi hay hồ sơ công việc.
+- Android 17 có quyền mới `android.permission.USE_LOOPBACK_INTERFACE` (thấy trong mã framework). Chưa tìm được
+  trang chính thức nói quyền này áp dụng thế nào, nên giữ `targetSdk` 36. Phải tra lại trước khi nâng lên 37.

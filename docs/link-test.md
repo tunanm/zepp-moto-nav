@@ -1,0 +1,67 @@
+# Bước 1: đo đường truyền trên máy thật
+
+Điện thoại sinh một số mỗi giây trong 30 phút, gửi sang đồng hồ, đồng hồ xác nhận từng số.
+
+## Cài đặt
+
+**App Android.** Mở thư mục `android/` bằng Android Studio rồi bấm Run, hoặc:
+
+```
+cd android
+gradlew.bat :app:installDebug
+```
+
+**Mini app đồng hồ.** Cần Node.js, và tài khoản Zepp để tạo mã QR.
+
+```
+cd watch
+npm install
+npx zeus login
+npx zeus preview
+```
+
+1. Chọn `round` hoặc `square` theo mặt đồng hồ.
+2. Bật Developer Mode: app Zepp, Profile, Settings, About, bấm biểu tượng Zepp 7 lần.
+3. Profile, chọn đồng hồ, kéo xuống cuối, Developer Mode, quét mã QR.
+
+`appId` trong `watch/app.json` (1098437) là số tạm. Nếu `zeus preview` từ chối, tạo app trên
+[Zepp Open Platform](https://console.zepp.com/) rồi thay bằng id được cấp.
+
+**Pin.** Trong cài đặt pin của Android, đặt cả **Moto Nav** và **Zepp** thành không hạn chế (Unrestricted).
+
+## Đo thử 2 phút
+
+1. Mở Moto Nav trên điện thoại, bấm **Đo thử 2 phút**.
+2. Mở Moto Nav trên đồng hồ. Số phải bắt đầu chạy trong vài giây.
+3. Không thấy số chạy thì đọc dòng dưới cùng trên đồng hồ:
+   - `Lỗi: …`: Side Service chạy nhưng không gọi được app Android.
+   - `Đang nối điện thoại...` hoặc `Mất tín hiệu`: đồng hồ chưa nói chuyện được với Side Service. Xem log trong
+     Developer Mode của app Zepp.
+
+## Đo 30 phút
+
+1. Rút sạc điện thoại (đang sạc thì Android không vào Doze, kết quả sẽ đẹp hơn thật).
+2. Bấm **Đo 30 phút**, mở app trên đồng hồ, chờ số chạy.
+3. Tắt màn hình điện thoại, cất vào túi như lúc đi xe. Đeo đồng hồ bình thường. Không mở lại điện thoại.
+4. Sau khoảng 31 phút, mở app và bấm **Gửi file log**. File `link-test-….csv` cũng nằm trong thư mục Download.
+
+Màn hình đồng hồ sẽ sáng suốt lượt đo, vì tắt thì hệ thống thoát mini app.
+
+## Đọc kết quả
+
+| Dòng | Ý nghĩa |
+| --- | --- |
+| Side Service không lấy | App Zepp bị hệ thống dừng hoặc làm chậm. Thường do tối ưu pin. |
+| Đã lấy, không có xác nhận | Mất trên đoạn BLE hoặc trên đồng hồ. |
+| Trễ khứ hồi | Điện thoại đến đồng hồ rồi quay lại, đo bằng một đồng hồ duy nhất. Trễ một chiều luôn nhỏ hơn số này. |
+| Khoảng cách nhịp lớn nhất | Phải gần 1000 ms. Lớn hơn nhiều nghĩa là chính app Android bị ngủ. |
+| Số lần mở trang | Lớn hơn 1 nghĩa là mini app bị thoát giữa chừng. |
+
+Ngưỡng đề xuất để sang bước 2: thiếu không quá 1%, thiếu liên tiếp không quá 3 gói, p95 khứ hồi dưới 2 giây.
+Ở 50 km/h xe đi khoảng 14 m mỗi giây, nên trễ 1 giây còn chấp nhận được với mốc rung 50 m.
+
+## Cột trong file CSV
+
+`ms` là thời gian từ lúc điện thoại khởi động. `event` gồm `gen` (sinh gói), `fetch` (Side Service đã lấy),
+`ack` (đồng hồ đã nhận), `contact`, `screen_on`, `screen_off`, `doze_on`, `doze_off`, `battery_exempt`,
+`battery_optimized`. Các dòng cuối bắt đầu bằng `#` là phần tóm tắt.

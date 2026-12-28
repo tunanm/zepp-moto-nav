@@ -1,0 +1,24 @@
+# Khóa bí mật: không bao giờ commit
+local.properties
+*.jks
+*.keystore
+.env*
+
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+captures/
+
+# Zepp OS
+node_modules/
+dist/
+.zeus/
+
+# Log đo
+link-test-*.csv
+
+.DS_Store
+Thumbs.db

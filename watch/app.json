@@ -1,0 +1,51 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1098437,
+    "appName": "Moto Nav",
+    "appType": "app",
+    "version": { "code": 1, "name": "0.1.0" },
+    "icon": "icon.png",
+    "vender": "zepp-moto-nav",
+    "description": "Unofficial personal project: phone to watch link test"
+  },
+  "permissions": ["data:os.device.info"],
+  "runtime": {
+    "apiVersion": { "compatible": "3.6", "target": "4.0", "minVersion": "3.6" }
+  },
+  "targets": {
+    "round": {
+      "module": {
+        "page": { "pages": ["page/index"] },
+        "app-side": { "path": "app-side/index" }
+      },
+      "platforms": [
+        { "name": "active-2-round", "deviceSource": 8913152 },
+        { "name": "active-2-round", "deviceSource": 8913153 },
+        { "name": "active-2-round", "deviceSource": 8913155 },
+        { "name": "active-2-round", "deviceSource": 8913159 },
+        { "name": "active-2-round", "deviceSource": 10092800 },
+        { "name": "active-2-round", "deviceSource": 10092801 },
+        { "name": "active-2-round", "deviceSource": 10092803 },
+        { "name": "active-2-round", "deviceSource": 10092807 }
+      ],
+      "designWidth": 466
+    },
+    "square": {
+      "module": {
+        "page": { "pages": ["page/index"] },
+        "app-side": { "path": "app-side/index" }
+      },
+      "platforms": [
+        { "name": "active-2-square", "deviceSource": 10223872 },
+        { "name": "active-2-square", "deviceSource": 10223873 },
+        { "name": "active-2-square", "deviceSource": 10223875 }
+      ],
+      "designWidth": 390
+    }
+  },
+  "i18n": {
+    "en-US": { "appName": "Moto Nav" }
+  },
+  "defaultLanguage": "en-US"
+}
