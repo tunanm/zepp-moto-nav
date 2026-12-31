@@ -22,8 +22,8 @@ npx zeus preview
 ```
 
 1. Chọn `round` hoặc `square` theo mặt đồng hồ.
-2. Bật Developer Mode: app Zepp, Profile, Settings, About, bấm biểu tượng Zepp 7 lần.
-3. Profile, chọn đồng hồ, kéo xuống cuối, Developer Mode, quét mã QR.
+2. Bật Developer Mode: app Zepp, biểu tượng người ở góc trên bên phải, Settings, About, bấm biểu tượng Zepp 7 lần.
+3. Tab Device, kéo xuống cuối, General, Developer Mode, bấm dấu **+** góc trên bên phải, Scan, rồi quét mã QR.
 
 `appId` trong `watch/app.json` (1098437) là số tạm. Nếu `zeus preview` từ chối, tạo app trên
 [Zepp Open Platform](https://console.zepp.com/) rồi thay bằng id được cấp.
