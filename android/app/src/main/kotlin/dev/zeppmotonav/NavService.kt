@@ -14,6 +14,8 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -39,6 +41,8 @@ import dev.zeppmotonav.link.LinkServer
 import dev.zeppmotonav.nav.DemoTrip
 import dev.zeppmotonav.nav.Guidance
 import dev.zeppmotonav.nav.LatLng
+import dev.zeppmotonav.nav.MapsGuide
+import dev.zeppmotonav.nav.MapsNotice
 import dev.zeppmotonav.nav.NavFeed
 import dev.zeppmotonav.nav.NavPacket
 import dev.zeppmotonav.nav.Phase
@@ -138,6 +142,27 @@ class NavService : Service() {
         private val reroutingListener = Navigator.ReroutingListener { log.write("rerouting") }
         private val routeListener = Navigator.RouteChangedListener { log.write("route_changed") }
 
+        private val mapsGuide = MapsGuide()
+        private var mapsShown: List<Any?>? = null
+        private val gps = getSystemService(LocationManager::class.java)
+        private val gpsListener = LocationListener { location -> onLocation(location) }
+        private val mapsGone = Runnable {
+            if (guidance.phase != Phase.ARRIVED) stopSelf()
+        }
+
+        private val mapsClient = object : MapsListener.Client {
+            override fun onMapsNotice(notice: MapsNotice?, raw: Array<Pair<String, Any?>>) = onMaps(notice, raw)
+
+            override fun onMapsGone() {
+                log.write("maps_gone")
+                // Maps có thể gỡ rồi đăng lại thông báo, nên chờ một lúc mới coi là đã thoát.
+                main.removeCallbacks(mapsGone)
+                main.postDelayed(mapsGone, MAPS_GONE_MS)
+            }
+
+            override fun onMapsLink(connected: Boolean) = log.write("maps_link", "on" to connected)
+        }
+
         private val locationListener = RoadSnappedLocationProvider.LocationListener { location -> onLocation(location) }
 
         private val receiver = object : BroadcastReceiver() {
@@ -181,12 +206,13 @@ class NavService : Service() {
             log.write(
                 "start",
                 "app" to BuildConfig.VERSION_NAME,
-                "sdk" to if (mode == Mode.DEMO) null else NavigationApi.getNavSDKVersion(),
+                "sdk" to if (mode == Mode.DEMO || mode == Mode.MAPS) null else NavigationApi.getNavSDKVersion(),
                 "phone" to "${Build.MANUFACTURER} ${Build.MODEL}",
                 "android" to Build.VERSION.SDK_INT,
                 "mode" to mode.name,
                 "always_speak" to settings.alwaysSpeak,
                 "avoid_highways" to settings.avoidHighways,
+                "maps" to mapsVersion(),
                 "exempt" to power.isIgnoringBatteryOptimizations(packageName),
                 "zepp_exempt" to power.isIgnoringBatteryOptimizations(ZEPP_PACKAGE),
                 "to" to destination.title.takeIf { settings.logPosition },
@@ -196,6 +222,7 @@ class NavService : Service() {
             say(R.string.nav_starting)
             ticker.scheduleAtFixedRate(::tick, 0, TICK_MS, TimeUnit.MILLISECONDS)
             if (mode == Mode.DEMO) return
+            if (mode == Mode.MAPS) return followMaps()
             useApiKey(settings.apiKey)
             NavigationApi.getNavigator(application, object : NavigationApi.NavigatorListener {
                 override fun onNavigatorReady(ready: Navigator) {
@@ -218,6 +245,44 @@ class NavService : Service() {
                 }
             })
         }
+
+        private fun followMaps() {
+            say(R.string.maps_waiting)
+            try {
+                gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000, 0f, gpsListener, Looper.getMainLooper())
+            } catch (e: SecurityException) {
+                log.write("gps_error", "msg" to e.toString())
+            } catch (e: IllegalArgumentException) {
+                log.write("gps_error", "msg" to e.toString())
+            }
+            MapsListener.start(this@NavService, mapsClient)
+        }
+
+        private fun onMaps(notice: MapsNotice?, raw: Array<Pair<String, Any?>>) {
+            if (done) return
+            main.removeCallbacks(mapsGone)
+            // Tiến độ đổi liên tục, còn chữ và hình thì ít: chỉ ghi nguyên văn khi chúng đổi.
+            val shown = raw.filter { it.first !in MAPS_NOISY }.map { it.second }
+            if (shown != mapsShown) {
+                mapsShown = shown
+                if (settings.logMaps) log.write("maps_raw", *raw)
+            }
+            log.write(
+                "maps",
+                "phase" to notice?.phase?.code,
+                "d" to notice?.meters,
+                "turn" to notice?.turn?.name,
+                "exit" to notice?.exit,
+                "left_m" to notice?.remainMeters,
+                "left_s" to notice?.remainSeconds,
+            )
+            if (notice == null) return
+            mapsGuide.onNotice(notice, speed, SystemClock.elapsedRealtime())
+            if (notice.phase == Phase.ARRIVED && guidance.phase != Phase.ARRIVED) arrived()
+        }
+
+        private fun mapsVersion(): String? =
+            runCatching { packageManager.getPackageInfo(MapsListener.MAPS_PACKAGE, 0).versionName }.getOrNull()
 
         private fun onReady(nav: Navigator) {
             nav.setTaskRemovedBehavior(Navigator.TaskRemovedBehavior.CONTINUE_SERVICE)
@@ -335,10 +400,11 @@ class NavService : Service() {
             try {
                 val now = SystemClock.elapsedRealtime()
                 if (mode == Mode.DEMO) playDemo(now)
+                if (mode == Mode.MAPS && guidance.phase != Phase.ARRIVED) guidance = mapsGuide.at(speed, now)
                 val g = guidance
                 val step = g.step
                 val meters = g.meters
-                val id = if (step != null && meters != null) stepIds.of(step, meters) else 0
+                val id = if (step != null) stepIds.of(step, meters) else 0
                 feed.publish(NavPacket.encode(g, id, speed, now), NavPacket.encode(g, id, speed, now, withRoads = false))
                 val silent = feed.silentMs
                 val watchLost = silent == null || silent > WATCH_SILENT_MS
@@ -371,7 +437,8 @@ class NavService : Service() {
             val road = when {
                 g.phase == Phase.ARRIVED -> getString(R.string.nav_arrived)
                 g.phase == Phase.REROUTING -> getString(R.string.nav_rerouting)
-                step == null || meters == null -> message
+                step == null -> message
+                meters == null -> step.road ?: message
                 else -> getString(
                     R.string.nav_status, meters, step.turn.name, step.road ?: "",
                     (g.remainMeters ?: 0) / 1000.0, (g.remainSeconds ?: 0) / 60,
@@ -452,6 +519,10 @@ class NavService : Service() {
             main.removeCallbacksAndMessages(null)
             ticker.shutdownNow()
             NavUpdatesService.onNavInfo = null
+            if (mode == Mode.MAPS) {
+                MapsListener.stop()
+                gps.removeUpdates(gpsListener)
+            }
             locations?.removeLocationListener(locationListener)
             navigator?.let { nav ->
                 nav.unregisterServiceForNavUpdates()
@@ -475,6 +546,10 @@ class NavService : Service() {
     }
 
     enum class Mode {
+        /** Đọc thông báo dẫn đường của Google Maps. */
+        MAPS,
+
+        /** Navigation SDK tính đường, cần API key. */
         REAL,
 
         /** Navigation SDK tự chạy dọc tuyến đường thật. */
@@ -507,6 +582,8 @@ class NavService : Service() {
         private const val BATTERY_EVERY = 20
         private const val WATCH_SILENT_MS = 10_000L
         private const val ARRIVED_LINGER_MS = 30_000L
+        private const val MAPS_GONE_MS = 20_000L
+        private val MAPS_NOISY = setOf("progress", "keys")
         private const val RETRY_MS = 5_000L
         private const val MAX_ATTEMPTS = 6
         private const val MAX_TRIP_MS = 6 * 3_600_000L

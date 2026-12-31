@@ -16,6 +16,8 @@
     <!-- Để đọc được app Zepp có được miễn tối ưu pin không. -->
     <queries>
         <package android:name="com.huami.watch.hmwatchmanager" />
+        <!-- Để ghi phiên bản Maps và mở được hình mũi tên trong thông báo. -->
+        <package android:name="com.google.android.apps.maps" />
     </queries>
 
     <application
@@ -48,6 +50,16 @@
             android:name=".NavService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <service
+            android:name=".MapsListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <!-- Navigation SDK bind service này từ chính tiến trình của app. -->
         <service

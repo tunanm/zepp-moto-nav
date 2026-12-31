@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Moto Nav</string>
+    <string name="follow_title">Đi theo Google Maps</string>
+    <string name="follow_help">1. Bấm nút dưới đây.\n2. Mở Moto Nav trên đồng hồ.\n3. Chỉ đường trong Google Maps như bình thường.</string>
+    <string name="follow">Bắt đầu theo Google Maps</string>
+    <string name="follow_name">Theo Google Maps</string>
+    <string name="maps_waiting">Đang chờ Google Maps bắt đầu chỉ đường…</string>
+    <string name="log_maps">Ghi nguyên văn thông báo Google Maps vào log (có tên đường)</string>
+    <string name="listener_help">Cần quyền truy cập thông báo để đọc hướng rẽ. Moto Nav chỉ đọc thông báo của Google Maps.\n\nNếu công tắc bị mờ: mở Thông tin ứng dụng, bấm dấu ba chấm, chọn Cho phép chế độ cài đặt bị hạn chế, rồi quay lại.</string>
+    <string name="open_listener_settings">Cấp quyền</string>
+    <string name="open_app_info">Thông tin ứng dụng</string>
+    <string name="sdk_title">Dẫn đường bằng API key (không bắt buộc)</string>
     <string name="no_destination">Chưa có điểm đến. Trong Google Maps, mở một địa điểm, bấm Chia sẻ rồi chọn Moto Nav.</string>
     <string name="resolving">Đang tìm điểm đến…</string>
     <string name="resolve_failed">Không đọc được điểm đến. Hãy kiểm tra mạng rồi chia sẻ lại từ Google Maps.</string>

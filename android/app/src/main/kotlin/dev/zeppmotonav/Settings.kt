@@ -25,6 +25,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("log_position", false)
         set(value) = prefs.edit().putBoolean("log_position", value).apply()
 
+    /** Ghi nguyên văn thông báo Google Maps, gồm cả tên đường, để sửa phần đọc chữ. */
+    var logMaps: Boolean
+        get() = prefs.getBoolean("log_maps", true)
+        set(value) = prefs.edit().putBoolean("log_maps", value).apply()
+
     val pairing = Pairing(
         load = { prefs.getString("watch_key", null) },
         save = { prefs.edit().putString("watch_key", it).apply() },

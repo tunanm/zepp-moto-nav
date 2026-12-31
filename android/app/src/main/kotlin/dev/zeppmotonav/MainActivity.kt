@@ -8,6 +8,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -38,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var goButton: Button
     private lateinit var mapButton: Button
     private lateinit var simulateButton: Button
+    private lateinit var followButton: Button
     private lateinit var demoButton: Button
     private lateinit var stopButton: Button
     private lateinit var shareButton: Button
@@ -93,23 +95,33 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> onChange(checked) }
             column.addView(this)
         }
-        place = label(20f).apply { setText(R.string.no_destination) }
-        goButton = button(R.string.go) { start(Mode.REAL) }
-        mapButton = button(R.string.check_on_map) { showOnMap() }
-        simulateButton = button(R.string.simulate) { start(Mode.SIMULATE) }
-        demoButton = button(R.string.demo) { startDemo() }
+        fun title(text: Int) = label(18f).apply {
+            setText(text)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        title(R.string.follow_title)
+        label(16f).setText(R.string.follow_help)
+        followButton = button(R.string.follow) { startFollow() }
+        demoButton = button(R.string.demo) { startLocal(Mode.DEMO, R.string.demo_title) }
         stopButton = button(R.string.stop) { NavService.stop(this) }
         status = label(16f).apply { setTextIsSelectable(true) }
         shareButton = button(R.string.share_log) { shareLog() }
-        switch(R.string.always_speak, settings.alwaysSpeak) { settings.alwaysSpeak = it }
-        switch(R.string.avoid_highways, settings.avoidHighways) { settings.avoidHighways = it }
+        switch(R.string.log_maps, settings.logMaps) { settings.logMaps = it }
         switch(R.string.log_position, settings.logPosition) { settings.logPosition = it }
-        button(R.string.enter_key) { askKey() }
         button(R.string.forget_watch) {
             settings.forgetWatch()
             toast(R.string.watch_forgotten)
         }
         button(R.string.open_link_test) { startActivity(Intent(this, LinkTestActivity::class.java)) }
+
+        title(R.string.sdk_title)
+        place = label(16f).apply { setText(R.string.no_destination) }
+        goButton = button(R.string.go) { start(Mode.REAL) }
+        mapButton = button(R.string.check_on_map) { showOnMap() }
+        simulateButton = button(R.string.simulate) { start(Mode.SIMULATE) }
+        switch(R.string.always_speak, settings.alwaysSpeak) { settings.alwaysSpeak = it }
+        switch(R.string.avoid_highways, settings.avoidHighways) { settings.avoidHighways = it }
+        button(R.string.enter_key) { askKey() }
         label(14f).text = "Google Maps"
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
@@ -148,9 +160,25 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun startDemo() {
-        if (!hasLocation()) return
-        NavService.start(this, NavService.Destination(getString(R.string.demo_title), LatLng(0.0, 0.0)), Mode.DEMO)
+    private fun startFollow() {
+        if (MapsListener.isAllowed(this)) return startLocal(Mode.MAPS, R.string.follow_name)
+        AlertDialog.Builder(this)
+            .setMessage(R.string.listener_help)
+            .setPositiveButton(R.string.open_listener_settings) { _, _ ->
+                startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }
+            .setNeutralButton(R.string.open_app_info) { _, _ ->
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** Các chế độ không dùng điểm đến riêng. */
+    private fun startLocal(mode: Mode, title: Int) {
+        if (hasLocation()) NavService.start(this, NavService.Destination(getString(title), LatLng(0.0, 0.0)), mode)
     }
 
     /** Service loại `location` không được chạy khi thiếu quyền, kể cả lúc chạy thử. */
@@ -179,6 +207,7 @@ class MainActivity : Activity() {
         val ready = destination != null && !running
         goButton.isEnabled = ready
         simulateButton.isEnabled = ready
+        followButton.isEnabled = !running
         demoButton.isEnabled = !running
         mapButton.isEnabled = destination != null
         stopButton.isEnabled = running
