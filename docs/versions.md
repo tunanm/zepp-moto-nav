@@ -7,6 +7,7 @@ Tra ngày 2026-12-28.
 | `@zeppos/zml` | 0.0.50 |
 | `@zeppos/zeus-cli` | 1.10.3 |
 | `@zeppos/device-types` | 4.0.0 |
+| Node.js (để chạy `zeus`) | 22.12 trở lên |
 | API_LEVEL tối thiểu của mini app | 3.6 |
 | Android Gradle Plugin | 9.5.3 (cần Gradle 9.6.0, JDK 17 trở lên) |
 | Kotlin | 2.5.0 |

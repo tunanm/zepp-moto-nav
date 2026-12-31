@@ -11,7 +11,8 @@ cd android
 gradlew.bat :app:installDebug
 ```
 
-**Mini app đồng hồ.** Cần Node.js, và tài khoản Zepp để tạo mã QR.
+**Mini app đồng hồ.** Cần Node.js 22.12 trở lên, và tài khoản Zepp để tạo mã QR. Với Node 20, `zeus` dừng ngay
+vì lỗi `ERR_REQUIRE_ESM`.
 
 ```
 cd watch
