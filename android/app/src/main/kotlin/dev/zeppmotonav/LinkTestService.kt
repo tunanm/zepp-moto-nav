@@ -63,7 +63,7 @@ class LinkTestService : Service() {
             NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW),
         )
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            this, 0, Intent(this, LinkTestActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -81,9 +81,9 @@ class LinkTestService : Service() {
     /** Mọi thứ của một lượt đo. Mở theo thứ tự có thể lỗi trước: file log, rồi cổng. */
     private inner class Session(total: Int, private val periodMs: Long) {
         private val power = getSystemService(PowerManager::class.java)
-        private val log = LogFile.create(this@LinkTestService)
+        private val log = LogFile.create(this@LinkTestService, "link-test", "csv", "text/csv")
         private val test = LinkTest(System.currentTimeMillis(), total, SystemClock::elapsedRealtime, log::line)
-        private val server = LinkServer(test) { Log.w(TAG, "server", it) }
+        private val server = LinkServer(test, authorize = Settings(this@LinkTestService).pairing::check) { Log.w(TAG, "server", it) }
         private val ticker: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
         private val wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MotoNav:link-test")
         private var done = false

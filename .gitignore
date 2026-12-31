@@ -19,6 +19,7 @@ dist/
 
 # Log đo
 link-test-*.csv
+trip-*.txt
 
 .DS_Store
 Thumbs.db
