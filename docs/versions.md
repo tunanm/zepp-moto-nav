@@ -11,7 +11,9 @@ Tra ngày 2026-12-28.
 | API_LEVEL tối thiểu của mini app | 3.6 |
 | Android Gradle Plugin | 9.5.3 (cần Gradle 9.6.0, JDK 17 trở lên) |
 | Kotlin | 2.5.0 |
-| compileSdk / targetSdk / minSdk | 36 / 36 / 29 |
+| compileSdk / targetSdk / minSdk | 37 / 36 / 29 |
+| Navigation SDK for Android | 8.1.0 |
+| `desugar_jdk_libs_nio` | 2.1.5 |
 
 Bản zml 0.0.50 có class field tên `set`, `qjsc` 1.0.2 của Zeus hiểu nhầm là từ khóa nên `zeus preview` dừng với lỗi
 `SyntaxError: invalid property name at app.js:1`. `zeus build` không gặp lỗi này. `watch/test/qjsc.test.js`
@@ -44,9 +46,24 @@ Theo [danh sách thiết bị](https://docs.zepp.com/docs/reference/related-reso
 
 - Foreground service kiểu
   [`specialUse`](https://developer.android.com/develop/background-work/services/fgs/service-types).
-  Từ bước 2, khi dùng vị trí, sẽ đổi sang `location`.
+  Service dẫn đường dùng loại `location`.
 - Android 17 chặn loopback giữa các
   [hồ sơ người dùng khác nhau](https://developer.android.com/about/versions/17/behavior-changes-all):
   app này và app Zepp phải cùng một hồ sơ, không để một trong hai ở bản nhân đôi hay hồ sơ công việc.
 - Android 17 có quyền mới `android.permission.USE_LOOPBACK_INTERFACE` (thấy trong mã framework). Chưa tìm được
   trang chính thức nói quyền này áp dụng thế nào, nên giữ `targetSdk` 36. Phải tra lại trước khi nâng lên 37.
+
+## Navigation SDK (tra ngày 2026-12-31)
+
+- Dùng 8.1.0, cùng bản với [plugin Flutter của Google](https://github.com/googlemaps/flutter-navigation-sdk), để
+  có mã mẫu chính thức mà đối chiếu.
+- [Dữ liệu từng chặng](https://developers.google.com/maps/documentation/navigation/android-sdk/tbt-feed):
+  `registerServiceForNavUpdates`, SDK bind `NavUpdatesService` và gửi `NavInfo` qua `Messenger`.
+- [Loại xe](https://developers.google.com/maps/documentation/navigation/android-sdk/reference/com/google/android/libraries/navigation/RoutingOptions):
+  `TravelMode.TWO_WHEELER`.
+- [Giá](https://developers.google.com/maps/documentation/navigation/android-sdk/usage-and-billing): tính theo số điểm
+  đến, tính lại đường không mất thêm. 1.000 lượt đầu mỗi tháng miễn phí.
+- [Chính sách](https://developers.google.com/maps/documentation/navigation/android-sdk/policies) ghi SDK chỉ dành cho
+  ứng dụng thương mại. Dự án này là cá nhân, người dùng đã biết và tự quyết định dùng.
+- Tên đường không được lưu lại ngoài phiên dẫn đường, nên log không ghi tên đường.
+- `NavigationApi.setApiKey` chỉ gọi được một lần trong mỗi tiến trình, nên đổi key phải buộc dừng app.
