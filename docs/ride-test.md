@@ -1,5 +1,23 @@
 # Đi thử và thu log
 
+## Đi theo Google Maps (cách chính)
+
+Moto Nav đọc thông báo dẫn đường của Google Maps. Không cần API key.
+
+1. Cài APK và mini app như mục Cài đặt bên dưới, bỏ qua bước nhập key.
+2. Bấm **Bắt đầu theo Google Maps**. Lần đầu app xin quyền truy cập thông báo. Nếu công tắc bị mờ vì app cài từ file APK:
+   mở Thông tin ứng dụng, dấu ba chấm, **Cho phép chế độ cài đặt bị hạn chế**, rồi thử lại.
+3. Mở Moto Nav trên đồng hồ, rồi chỉ đường trong Google Maps như bình thường.
+4. Thoát chỉ đường trong Google Maps thì khoảng 20 giây sau Moto Nav tự dừng.
+
+Giọng đọc là của Google Maps. Khi đồng hồ mất tín hiệu, Moto Nav không tự đọc thay.
+
+**Chưa kiểm chứng:** các mẫu câu tiếng Việt trong `MapsNotice.kt` chưa được đối chiếu với thông báo thật. Hướng rẽ chỉ lấy từ
+chữ. Nếu Maps chỉ để hướng rẽ trong hình mũi tên thì đồng hồ vẫn rung và hiện chữ, nhưng không có mũi tên.
+
+Log có thêm: `maps_raw` (nguyên văn thông báo, **có tên đường**, và hình mũi tên thu nhỏ 24 x 24), `maps` (những gì app đọc được),
+`maps_link`, `maps_gone`. Tắt công tắc **Ghi nguyên văn thông báo Google Maps** thì không có `maps_raw`.
+
 ## Cài đặt
 
 1. Tải `moto-nav-apk` ở lần chạy mới nhất trong [Actions](https://github.com/tunanm/zepp-moto-nav/actions), giải nén,
@@ -51,5 +69,5 @@ Mỗi dòng là một object JSON: `t` là ms từ lúc máy khởi động, `at
 | `side`, `watch` | Chẩn đoán khi có gói bị trễ hay mất, xem [protocol.md](protocol.md) |
 | `*_error`, `failed`, `crash` | Lỗi |
 
-Mặc định log **không** có tọa độ, tên điểm đến hay tên đường. Công tắc **Ghi tọa độ và điểm đến vào log** thêm tọa độ
+Ngoài `maps_raw`, mặc định log **không** có tọa độ, tên điểm đến hay tên đường. Công tắc **Ghi tọa độ và điểm đến vào log** thêm tọa độ
 và điểm đến; bật nó thì log cho biết bạn ở đâu, nên cân nhắc trước khi gửi cho ai. API key không bao giờ được ghi.

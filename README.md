@@ -4,7 +4,7 @@ Dẫn đường xe máy: app Android tính đường, đồng hồ Amazfit Activ
 Dự án cá nhân, unofficial, không liên kết với Zepp Health hay Google.
 
 ```
-App Android -> HTTP 127.0.0.1 -> Side Service (trong app Zepp) -> BLE -> mini app trên đồng hồ
+Thông báo Google Maps -> App Android -> HTTP 127.0.0.1 -> Side Service (trong app Zepp) -> BLE -> mini app trên đồng hồ
 ```
 
 | Thư mục | Nội dung |
@@ -17,11 +17,15 @@ App Android -> HTTP 127.0.0.1 -> Side Service (trong app Zepp) -> BLE -> mini ap
 ## Tiến độ
 
 1. **Thử đường truyền**: đã đo trên máy thật. 3 giây một gói thì đạt, mỗi giây một gói thì Bluetooth đứt.
-2. **Navigation SDK**: đã có code, chưa chạy trên máy thật.
-3. **Màn hình đồng hồ và rung**: đã có code, chưa chạy trên máy thật.
-4. **Nhận điểm đến từ Share intent**: đã có code, chưa chạy trên máy thật.
+2. **Nguồn dẫn đường**: đang chuyển sang đọc thông báo Google Maps, chưa chạy trên máy thật. Navigation SDK đã có code nhưng
+   để dành, vì Google Cloud đòi nạp tiền trước.
+3. **Màn hình đồng hồ và rung**: đã chạy với chuyến đi giả trên máy thật, chưa thử khi đi đường.
+4. **Nhận điểm đến từ Share intent**: chỉ dùng với Navigation SDK. Đang lỗi trên máy thật, chưa sửa.
 
 ## Đọc code theo thứ tự nào
+
+Đi theo Google Maps: `MapsListener.kt` nhận thông báo, `MapsNotice.kt` tách chữ thành số, `MapsGuide.kt` ước lượng mét giữa hai
+lần cập nhật, rồi vào `NavService.kt` như các chế độ khác.
 
 1. `android/app/.../MainActivity.kt`, `PlaceResolver.kt`: nhận chia sẻ, đổi link thành tọa độ, xác nhận.
 2. `android/app/.../NavService.kt`: một chuyến đi, từ lúc bắt đầu tới lúc ghi xong log.

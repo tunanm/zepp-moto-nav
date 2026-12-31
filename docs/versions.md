@@ -67,3 +67,12 @@ Theo [danh sách thiết bị](https://docs.zepp.com/docs/reference/related-reso
   ứng dụng thương mại. Dự án này là cá nhân, người dùng đã biết và tự quyết định dùng.
 - Tên đường không được lưu lại ngoài phiên dẫn đường, nên log không ghi tên đường.
 - `NavigationApi.setApiKey` chỉ gọi được một lần trong mỗi tiến trình, nên đổi key phải buộc dừng app.
+
+## Đọc thông báo Google Maps (2026-12-31)
+
+- [`NotificationListenerService`](https://developer.android.com/reference/android/service/notification/NotificationListenerService)
+  là API chính thức, nhưng chữ trong thông báo thì không: Google đổi lúc nào cũng được.
+- Maps 26.49 trên Android 16 trở lên được ghi nhận có tiêu đề dạng "220 m · Turn left onto …", bỏ số mét ở khoảng 50 m cuối
+  ([nguồn](https://github.com/aiyu-ayaan/RideLink/issues/93)). Chưa đối chiếu trên máy thật.
+- [Điều khoản Google Maps](https://www.google.com/help/terms_maps/) cấm dùng Maps với sản phẩm khác để dẫn đường thời gian thực.
+  Người dùng đã biết và tự quyết định. Chỉ dùng cá nhân.

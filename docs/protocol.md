@@ -31,7 +31,7 @@ Khi dẫn đường, `total` là 0 và có thêm `nav`:
 | `i` | mã khúc rẽ, đổi khi sang khúc mới; nhờ nó mà mỗi mốc chỉ rung một lần |
 | `t` | hướng rẽ, trùng tên icon `turn-*.png`; bảng mã ở `Turn.kt` |
 | `q` | 1 nếu khúc này không cần làm gì, đồng hồ không rung |
-| `d`, `v` | mét còn lại, tốc độ m/s; giữa hai gói đồng hồ tự trừ `v` x thời gian |
+| `d`, `v` | mét còn lại (thiếu nếu chưa biết), tốc độ m/s; giữa hai gói đồng hồ tự trừ `v` x thời gian |
 | `r`, `x` | tên đường, số lối ra của vòng xuyến |
 | `n` | khúc kế tiếp |
 | `D`, `T` | mét và giây còn lại tới đích |
