@@ -3,17 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "test": "node --test test/*.test.js",
     "build": "zeus build",
     "preview": "zeus preview"
   },
   "dependencies": {
-    "@zeppos/zml": "0.0.50"
+    "@zeppos/zml": "0.0.43"
   },
   "devDependencies": {
     "@zeppos/device-types": "4.0.0",
-    "@zeppos/zeus-cli": "1.10.3"
+    "@zeppos/zeus-cli": "1.10.3",
+    "esbuild": "0.28.2"
   }
 }

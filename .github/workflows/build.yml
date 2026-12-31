@@ -26,10 +26,14 @@ jobs:
           if-no-files-found: error
 
   watch:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
       run:
+        shell: bash
         working-directory: watch
     steps:
       - uses: actions/checkout@v7

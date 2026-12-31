@@ -4,7 +4,7 @@ Tra ngày 2026-12-28.
 
 | Thành phần | Phiên bản |
 | --- | --- |
-| `@zeppos/zml` | 0.0.50 |
+| `@zeppos/zml` | 0.0.43 (không dùng 0.0.50, xem dưới) |
 | `@zeppos/zeus-cli` | 1.10.3 |
 | `@zeppos/device-types` | 4.0.0 |
 | Node.js (để chạy `zeus`) | 22.12 trở lên |
@@ -12,6 +12,10 @@ Tra ngày 2026-12-28.
 | Android Gradle Plugin | 9.5.3 (cần Gradle 9.6.0, JDK 17 trở lên) |
 | Kotlin | 2.5.0 |
 | compileSdk / targetSdk / minSdk | 36 / 36 / 29 |
+
+Bản zml 0.0.50 dùng class field, còn `qjsc` 1.0.2 của Zeus không hiểu cú pháp này nên `zeus preview` dừng với lỗi
+`SyntaxError: invalid property name at app.js:1`. `zeus build` không gặp lỗi này. `watch/test/qjsc.test.js`
+kiểm tra điều đó, nên hãy chạy `npm test` trước khi nâng phiên bản zml.
 
 ## Đồng hồ
 
