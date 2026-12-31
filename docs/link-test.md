@@ -48,6 +48,18 @@ npx zeus preview
 
 Màn hình đồng hồ sẽ sáng suốt lượt đo, vì tắt thì hệ thống thoát mini app.
 
+## Đo 30 phút, 3 giây một gói
+
+Làm y như trên, chỉ khác nút bấm. So hai lượt để biết gửi thưa hơn có làm Bluetooth bớt ngắt không.
+Trong log có dòng `period_1000` hoặc `period_3000`. Các ngưỡng tính theo gói chỉ áp dụng cho lượt 1 giây.
+
+## Kết quả đã đo (2026-12-31, Android 17, OS4.0)
+
+- 1 giây một gói: 5 đợt đứt 45 đến 81 giây trong hai lượt, thiếu 9,3% và 13,4%. Chưa đạt.
+- Cả 5 đợt trùng với lúc Bluetooth Classic ngắt, mã 0x0E (Connection Rejected Security Reasons), theo
+  `adb shell dumpsys bluetooth_manager`. Zepp không bị đóng băng hay bị tắt trong các đợt này.
+- Chưa biết vì sao bị ngắt. Ngoài lúc đo chưa thấy mã 0x0E, nên cần thử xem có phải do gửi dày.
+
 ## Đọc kết quả
 
 | Dòng | Ý nghĩa |

@@ -3,9 +3,9 @@
 
 export const BASE_URL = 'http://127.0.0.1:47825'
 
-// Khi đang đo, gói mới có mỗi giây nên chờ lâu hơn vài giây nghĩa là yêu cầu đã treo.
-const POLL_WAIT_MS = 2000
-const FETCH_TIMEOUT_MS = 4000
+// Dài hơn nhịp thưa nhất (3 giây), nếu không sẽ phải gửi thêm tin `link` giữa hai gói.
+const POLL_WAIT_MS = 4000
+const FETCH_TIMEOUT_MS = 6000
 const RETRY_MS = 1000
 // Đồng hồ im lặng lâu hơn mức này thì ngừng hỏi điện thoại.
 const WATCH_IDLE_MS = 30000

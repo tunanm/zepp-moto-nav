@@ -48,7 +48,7 @@ Tin một chiều của ZML (`this.call`), dạng `{method, params}`.
 | Đồng hồ gửi | `ack` | `run, seq, rx, boot, battery` | Mỗi gói nhận được |
 | Đồng hồ gửi | `alive` | | Trả lời `link` |
 | Đồng hồ nhận | `pkt` | `run, seq, total` | Có gói mới |
-| Đồng hồ nhận | `link` | `ok, error?` | Không có gói sau 2 giây, hoặc gọi điện thoại bị lỗi |
+| Đồng hồ nhận | `link` | `ok, error?` | Không có gói sau 4 giây, hoặc gọi điện thoại bị lỗi |
 
 Đồng hồ phải gửi tin trước thì Side Service mới gửi sang được (yêu cầu của ZML), nên `hello` luôn đi đầu.
 Đồng hồ im lặng quá 30 giây thì Side Service ngừng hỏi điện thoại.

@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Moto Nav</string>
     <string name="start_long">Đo 30 phút</string>
+    <string name="start_sparse">Đo 30 phút, 3 giây một gói</string>
     <string name="start_short">Đo thử 2 phút</string>
     <string name="stop">Dừng</string>
     <string name="battery_settings">Mở cài đặt pin</string>

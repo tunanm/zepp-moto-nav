@@ -40,8 +40,9 @@ class LinkTestService : Service() {
         startInForeground()
         if (session == null) {
             val total = intent?.getIntExtra(EXTRA_TOTAL, LONG_TEST) ?: LONG_TEST
+            val periodMs = intent?.getLongExtra(EXTRA_PERIOD, PERIOD_MS) ?: PERIOD_MS
             try {
-                session = Session(total)
+                session = Session(total, periodMs)
             } catch (e: IOException) {
                 Log.e(TAG, "start failed", e)
                 state = State.Failed(e.message ?: e.javaClass.simpleName)
@@ -78,7 +79,7 @@ class LinkTestService : Service() {
     }
 
     /** Mọi thứ của một lượt đo. Mở theo thứ tự có thể lỗi trước: file log, rồi cổng. */
-    private inner class Session(total: Int) {
+    private inner class Session(total: Int, private val periodMs: Long) {
         private val power = getSystemService(PowerManager::class.java)
         private val log = LogFile.create(this@LinkTestService)
         private val test = LinkTest(System.currentTimeMillis(), total, SystemClock::elapsedRealtime, log::line)
@@ -108,6 +109,7 @@ class LinkTestService : Service() {
                 log.close()
                 throw e
             }
+            test.event("period_$periodMs")
             test.event(if (power.isIgnoringBatteryOptimizations(packageName)) "battery_exempt" else "battery_optimized")
             test.event(if (power.isIgnoringBatteryOptimizations(ZEPP_PACKAGE)) "zepp_exempt" else "zepp_optimized")
             registerReceiver(
@@ -120,7 +122,7 @@ class LinkTestService : Service() {
                 },
             )
             state = State.Running(test, log)
-            wakeLock.acquire(WAIT_LIMIT_MS + total * PERIOD_MS + TAIL_MS)
+            wakeLock.acquire(WAIT_LIMIT_MS + total * periodMs + TAIL_MS)
             waitForWatch(System.nanoTime())
         }
 
@@ -133,7 +135,7 @@ class LinkTestService : Service() {
         private fun waitForWatch(since: Long) {
             ticker.schedule({
                 when {
-                    test.hasContact -> ticker.scheduleAtFixedRate(::tick, 0, PERIOD_MS, TimeUnit.MILLISECONDS)
+                    test.hasContact -> ticker.scheduleAtFixedRate(::tick, 0, periodMs, TimeUnit.MILLISECONDS)
                     System.nanoTime() - since > TimeUnit.MILLISECONDS.toNanos(WAIT_LIMIT_MS) -> stopSelf()
                     else -> waitForWatch(since)
                 }
@@ -171,6 +173,8 @@ class LinkTestService : Service() {
     companion object {
         const val LONG_TEST = 30 * 60
         const val SHORT_TEST = 2 * 60
+        const val SPARSE_TEST = 10 * 60
+        const val SPARSE_PERIOD_MS = 3_000L
         private const val ZEPP_PACKAGE = "com.huami.watch.hmwatchmanager"
         private val LIGHT_IDLE_CHANGED: String? =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -180,6 +184,7 @@ class LinkTestService : Service() {
             }
         private const val TAG = "MotoNavLink"
         private const val EXTRA_TOTAL = "total"
+        private const val EXTRA_PERIOD = "period"
         private const val ACTION_STOP = "stop"
         private const val CHANNEL = "link-test"
         private const val NOTIFICATION_ID = 1
@@ -191,9 +196,10 @@ class LinkTestService : Service() {
         var state: State = State.Idle
             private set
 
-        fun start(context: Context, total: Int) {
+        fun start(context: Context, total: Int, periodMs: Long = PERIOD_MS) {
             context.startForegroundService(
-                Intent(context, LinkTestService::class.java).putExtra(EXTRA_TOTAL, total),
+                Intent(context, LinkTestService::class.java).putExtra(EXTRA_TOTAL, total)
+                    .putExtra(EXTRA_PERIOD, periodMs),
             )
         }
 

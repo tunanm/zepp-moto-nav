@@ -39,6 +39,9 @@ class MainActivity : Activity() {
         }
         startButtons = listOf(
             button(R.string.start_long) { LinkTestService.start(this, LinkTestService.LONG_TEST) },
+            button(R.string.start_sparse) {
+                LinkTestService.start(this, LinkTestService.SPARSE_TEST, LinkTestService.SPARSE_PERIOD_MS)
+            },
             button(R.string.start_short) { LinkTestService.start(this, LinkTestService.SHORT_TEST) },
         )
         stopButton = button(R.string.stop) { LinkTestService.stop(this) }
