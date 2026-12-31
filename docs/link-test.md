@@ -62,7 +62,7 @@ Trong log có dòng `period_1000` hoặc `period_3000`. Các ngưỡng tính the
   Trễ khứ hồi giữa 417 ms, p95 812 ms, lớn nhất 1472 ms.
 - 1 giây một gói, đo lại sau khi bật tự khởi chạy cho Bluetooth: dừng ở 902 gói, thiếu 70 (7,8%), một đợt đứt 47 giây và
   một đợt nữa ở cuối. Tự khởi chạy không ngăn được việc đứt.
-- Kết luận tạm: gửi thưa giảm đứt rõ rệt, nhưng lượt 3 giây mới có một lần nên chưa chắc. Bước 3 không gửi đều mỗi giây,
+- Kết luận tạm: gửi thưa có vẻ giảm đứt, nhưng lượt 3 giây mới có một lần nên chưa chắc. Bước 3 không gửi đều mỗi giây,
   và đồng hồ vẫn phải xử lý được khi mất tín hiệu tới khoảng 80 giây.
 
 ## Đọc kết quả
