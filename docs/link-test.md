@@ -60,7 +60,9 @@ Trong log có dòng `period_1000` hoặc `period_3000`. Các ngưỡng tính the
   `adb shell dumpsys bluetooth_manager`. Zepp không bị đóng băng hay bị tắt trong các đợt này.
 - 3 giây một gói: 600/600 gói có xác nhận trong 30 phút, tắt màn hình thiếu 0/597, không đợt đứt nào.
   Trễ khứ hồi giữa 417 ms, p95 812 ms, lớn nhất 1472 ms.
-- Gửi thưa có vẻ tránh được việc ngắt, nhưng mới có một lượt nên chưa chắc. Bước 3 không gửi đều mỗi giây,
+- 1 giây một gói, đo lại sau khi bật tự khởi chạy cho Bluetooth: dừng ở 902 gói, thiếu 70 (7,8%), một đợt đứt 47 giây và
+  một đợt nữa ở cuối. Tự khởi chạy không ngăn được việc đứt.
+- Kết luận tạm: gửi thưa giảm đứt rõ rệt, nhưng lượt 3 giây mới có một lần nên chưa chắc. Bước 3 không gửi đều mỗi giây,
   và đồng hồ vẫn phải xử lý được khi mất tín hiệu tới khoảng 80 giây.
 
 ## Đọc kết quả
