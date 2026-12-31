@@ -35,7 +35,7 @@ export class Tracker {
 
   /** Số mét ước lượng lúc này, null nếu không có khúc rẽ. */
   meters(now) {
-    if (!this.nav || this.nav.st !== 'go') return null
+    if (!this.nav || this.nav.st !== 'go' || this.nav.d === undefined) return null
     return Math.max(0, Math.round(this.nav.d - (this.nav.v * (now - this.at)) / 1000))
   }
 

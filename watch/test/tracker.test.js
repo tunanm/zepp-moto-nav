@@ -77,6 +77,15 @@ test('tính lại đường không làm rung lại khúc cũ', () => {
   assert.deepEqual(run(t, 9000, 10000), [])
 })
 
+test('không có số mét thì vẫn hiện hướng và không rung', () => {
+  const t = new Tracker()
+  t.receive({ st: 'go', i: 1, t: 'l', r: 'A' }, 0)
+  assert.deepEqual(run(t, 0, 5000), [])
+  assert.deepEqual([t.view(0).turn, t.view(0).distance, t.view(0).road], ['l', '', 'A'])
+  t.receive(go(180, { i: 1, v: 0 }), 5000)
+  assert.deepEqual(run(t, 5000, 5000), [[5000, 1]])
+})
+
 test('định dạng số mét', () => {
   assert.deepEqual([4, 48, 104, 999, 1240].map(format), ['5 m', '50 m', '100 m', '1000 m', '1,2 km'])
 })

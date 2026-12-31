@@ -3,6 +3,9 @@ package dev.zeppmotonav.nav
 /** Hình mũi tên trên đồng hồ. [code] cũng là tên file ảnh `turn-<code>.png` trong watch/assets. */
 enum class Turn(val code: String, val needsAction: Boolean = true) {
     NONE("none", false),
+
+    /** Có khúc rẽ nhưng không đọc được hướng: vẫn rung, chỉ thiếu mũi tên. */
+    UNKNOWN("none"),
     STRAIGHT("s", false),
     LEFT("l"),
     RIGHT("r"),
