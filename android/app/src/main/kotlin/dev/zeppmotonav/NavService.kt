@@ -331,7 +331,9 @@ class NavService : Service() {
             try {
                 val now = SystemClock.elapsedRealtime()
                 val g = guidance
-                val id = if (g.step != null && g.meters != null) stepIds.of(g.step, g.meters) else 0
+                val step = g.step
+                val meters = g.meters
+                val id = if (step != null && meters != null) stepIds.of(step, meters) else 0
                 feed.publish(NavPacket.encode(g, id, speed, now), NavPacket.encode(g, id, speed, now, withRoads = false))
                 val silent = feed.silentMs
                 val watchLost = silent == null || silent > WATCH_SILENT_MS
@@ -352,12 +354,13 @@ class NavService : Service() {
                 else -> getString(R.string.watch_ok, feed.acked, feed.sent)
             }
             val step = g.step
+            val meters = g.meters
             val road = when {
                 g.phase == Phase.ARRIVED -> getString(R.string.nav_arrived)
                 g.phase == Phase.REROUTING -> getString(R.string.nav_rerouting)
-                step == null || g.meters == null -> message
+                step == null || meters == null -> message
                 else -> getString(
-                    R.string.nav_status, g.meters, step.turn.name, step.road ?: "",
+                    R.string.nav_status, meters, step.turn.name, step.road ?: "",
                     (g.remainMeters ?: 0) / 1000.0, (g.remainSeconds ?: 0) / 60,
                 )
             }
