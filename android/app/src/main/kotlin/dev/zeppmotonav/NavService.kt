@@ -36,6 +36,7 @@ import com.google.android.libraries.navigation.RoutingOptions
 import com.google.android.libraries.navigation.SimulationOptions
 import com.google.android.libraries.navigation.Waypoint
 import dev.zeppmotonav.link.LinkServer
+import dev.zeppmotonav.nav.DemoTrip
 import dev.zeppmotonav.nav.Guidance
 import dev.zeppmotonav.nav.LatLng
 import dev.zeppmotonav.nav.NavFeed
@@ -65,7 +66,8 @@ class NavService : Service() {
         trip?.finish("new_trip")
         trip = null
         try {
-            trip = Trip(destination, intent.getBooleanExtra(EXTRA_SIMULATE, false)).also { it.begin() }
+            val mode = Mode.valueOf(intent.getStringExtra(EXTRA_MODE) ?: Mode.REAL.name)
+            trip = Trip(destination, mode).also { it.begin() }
         } catch (e: IOException) {
             Log.e(TAG, "start failed", e)
             state = State.Failed(getString(R.string.start_failed, LinkServer.PORT, e.message ?: ""))
@@ -98,7 +100,7 @@ class NavService : Service() {
     }
 
     /** Navigation SDK chỉ được gọi trên luồng chính; server và ticker chạy luồng riêng. */
-    private inner class Trip(private val destination: Destination, private val simulate: Boolean) {
+    private inner class Trip(private val destination: Destination, private val mode: Mode) {
         private val main = Handler(Looper.getMainLooper())
         private val settings = Settings(this@NavService)
         private val power = getSystemService(PowerManager::class.java)
@@ -110,6 +112,7 @@ class NavService : Service() {
         private val ticker = Executors.newSingleThreadScheduledExecutor()
         private val wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MotoNav:trip")
         private val stepIds = StepIds()
+        private val startedAt = SystemClock.elapsedRealtime()
         private val crashHandler = Thread.getDefaultUncaughtExceptionHandler()
 
         private var navigator: Navigator? = null
@@ -178,10 +181,10 @@ class NavService : Service() {
             log.write(
                 "start",
                 "app" to BuildConfig.VERSION_NAME,
-                "sdk" to NavigationApi.getNavSDKVersion(),
+                "sdk" to if (mode == Mode.DEMO) null else NavigationApi.getNavSDKVersion(),
                 "phone" to "${Build.MANUFACTURER} ${Build.MODEL}",
                 "android" to Build.VERSION.SDK_INT,
-                "simulate" to simulate,
+                "mode" to mode.name,
                 "always_speak" to settings.alwaysSpeak,
                 "avoid_highways" to settings.avoidHighways,
                 "exempt" to power.isIgnoringBatteryOptimizations(packageName),
@@ -192,6 +195,7 @@ class NavService : Service() {
             )
             say(R.string.nav_starting)
             ticker.scheduleAtFixedRate(::tick, 0, TICK_MS, TimeUnit.MILLISECONDS)
+            if (mode == Mode.DEMO) return
             useApiKey(settings.apiKey)
             NavigationApi.getNavigator(application, object : NavigationApi.NavigatorListener {
                 override fun onNavigatorReady(ready: Navigator) {
@@ -254,7 +258,7 @@ class NavService : Service() {
                 when (status) {
                     Navigator.RouteStatus.OK -> {
                         nav.startGuidance()
-                        if (simulate) {
+                        if (mode == Mode.SIMULATE) {
                             nav.simulator.simulateLocationsAlongExistingRoute(SimulationOptions().speedMultiplier(1f))
                         }
                     }
@@ -330,6 +334,7 @@ class NavService : Service() {
             // Lỗi ném ra từ đây sẽ làm ticker im lặng dừng hẳn.
             try {
                 val now = SystemClock.elapsedRealtime()
+                if (mode == Mode.DEMO) playDemo(now)
                 val g = guidance
                 val step = g.step
                 val meters = g.meters
@@ -343,6 +348,14 @@ class NavService : Service() {
             } catch (e: Exception) {
                 log.write("tick_error", "msg" to e.toString())
             }
+        }
+
+        private fun playDemo(now: Long) {
+            if (guidance.phase == Phase.ARRIVED) return
+            val moment = DemoTrip.at(now - startedAt, now)
+            guidance = moment.guidance
+            speed = moment.speed
+            if (moment.guidance.phase == Phase.ARRIVED) main.post { arrived() }
         }
 
         private fun publishState(g: Guidance, silent: Long?) {
@@ -445,7 +458,7 @@ class NavService : Service() {
                 nav.removeArrivalListener(arrivalListener)
                 nav.removeReroutingListener(reroutingListener)
                 nav.removeRouteChangedListener(routeListener)
-                if (simulate) nav.simulator.unsetUserLocation()
+                if (mode == Mode.SIMULATE) nav.simulator.unsetUserLocation()
                 nav.stopGuidance()
                 nav.clearDestinations()
             }
@@ -459,6 +472,16 @@ class NavService : Service() {
                 state = State.Finished(getString(R.string.nav_finished, feed.acked, feed.sent, log.name), log.uri)
             }
         }
+    }
+
+    enum class Mode {
+        REAL,
+
+        /** Navigation SDK tự chạy dọc tuyến đường thật. */
+        SIMULATE,
+
+        /** Chuyến đi giả, không gọi tới Google. */
+        DEMO,
     }
 
     data class Destination(val title: String, val at: LatLng)
@@ -476,7 +499,7 @@ class NavService : Service() {
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_LAT = "lat"
         private const val EXTRA_LNG = "lng"
-        private const val EXTRA_SIMULATE = "simulate"
+        private const val EXTRA_MODE = "mode"
         private const val CHANNEL = "navigation"
         private const val NOTIFICATION_ID = 2
         private const val ZEPP_PACKAGE = "com.huami.watch.hmwatchmanager"
@@ -504,13 +527,13 @@ class NavService : Service() {
         /** Key vừa đổi nhưng SDK vẫn giữ key cũ, phải mở lại app. */
         fun needsRestart(key: String) = keyInUse != null && keyInUse != key
 
-        fun start(context: Context, destination: Destination, simulate: Boolean) {
+        fun start(context: Context, destination: Destination, mode: Mode) {
             context.startForegroundService(
                 Intent(context, NavService::class.java)
                     .putExtra(EXTRA_TITLE, destination.title)
                     .putExtra(EXTRA_LAT, destination.at.lat)
                     .putExtra(EXTRA_LNG, destination.at.lng)
-                    .putExtra(EXTRA_SIMULATE, simulate),
+                    .putExtra(EXTRA_MODE, mode.name),
             )
         }
 

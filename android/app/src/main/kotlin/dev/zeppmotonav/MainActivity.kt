@@ -22,7 +22,9 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.google.android.libraries.navigation.NavigationApi
+import dev.zeppmotonav.NavService.Mode
 import dev.zeppmotonav.NavService.State
+import dev.zeppmotonav.nav.LatLng
 import java.security.MessageDigest
 import kotlin.concurrent.thread
 
@@ -36,6 +38,7 @@ class MainActivity : Activity() {
     private lateinit var goButton: Button
     private lateinit var mapButton: Button
     private lateinit var simulateButton: Button
+    private lateinit var demoButton: Button
     private lateinit var stopButton: Button
     private lateinit var shareButton: Button
 
@@ -91,9 +94,10 @@ class MainActivity : Activity() {
             column.addView(this)
         }
         place = label(20f).apply { setText(R.string.no_destination) }
-        goButton = button(R.string.go) { start(simulate = false) }
+        goButton = button(R.string.go) { start(Mode.REAL) }
         mapButton = button(R.string.check_on_map) { showOnMap() }
-        simulateButton = button(R.string.simulate) { start(simulate = true) }
+        simulateButton = button(R.string.simulate) { start(Mode.SIMULATE) }
+        demoButton = button(R.string.demo) { startDemo() }
         stopButton = button(R.string.stop) { NavService.stop(this) }
         status = label(16f).apply { setTextIsSelectable(true) }
         shareButton = button(R.string.share_log) { shareLog() }
@@ -144,18 +148,28 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun start(simulate: Boolean) {
+    private fun startDemo() {
+        if (!hasLocation()) return
+        NavService.start(this, NavService.Destination(getString(R.string.demo_title), LatLng(0.0, 0.0)), Mode.DEMO)
+    }
+
+    /** Service loại `location` không được chạy khi thiếu quyền, kể cả lúc chạy thử. */
+    private fun hasLocation(): Boolean {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) return true
+        requestPermissions(wantedPermissions(), 0)
+        message(R.string.error_location)
+        return false
+    }
+
+    private fun start(mode: Mode) {
         val target = destination ?: return
         if (settings.apiKey.isBlank()) return askKey()
         if (NavService.needsRestart(settings.apiKey)) return message(R.string.restart_needed)
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(wantedPermissions(), 0)
-            return message(R.string.error_location)
-        }
+        if (!hasLocation()) return
         NavService.useApiKey(settings.apiKey)
-        if (NavigationApi.areTermsAccepted(application)) return NavService.start(this, target, simulate)
+        if (NavigationApi.areTermsAccepted(application)) return NavService.start(this, target, mode)
         NavigationApi.showTermsAndConditionsDialog(this, getString(R.string.app_name)) { accepted ->
-            if (accepted) NavService.start(this, target, simulate) else message(R.string.error_terms)
+            if (accepted) NavService.start(this, target, mode) else message(R.string.error_terms)
         }
     }
 
@@ -165,6 +179,7 @@ class MainActivity : Activity() {
         val ready = destination != null && !running
         goButton.isEnabled = ready
         simulateButton.isEnabled = ready
+        demoButton.isEnabled = !running
         mapButton.isEnabled = destination != null
         stopButton.isEnabled = running
         shareButton.isEnabled = logUri(state) != null

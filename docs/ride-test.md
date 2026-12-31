@@ -12,7 +12,13 @@
 
 Repo và APK đều không chứa key. Nếu tự build, có thể đặt `MAPS_API_KEY=…` trong `android/local.properties`.
 
-## Thử ở nhà trước
+## Thử đồng hồ khi chưa có key
+
+Bấm **Chạy thử không cần key** rồi mở Moto Nav trên đồng hồ. App phát một chuyến đi giả khoảng 4 phút với 5 khúc rẽ, một lần
+tính lại đường và lúc đến nơi. Không cần điểm đến, không gọi Google, không có giọng đọc. Dùng để kiểm tra mũi tên, số mét, lúc
+rung, việc nối lại Bluetooth và file log. Phần đọc hướng rẽ thật từ Google thì phải có key mới thử được.
+
+## Thử ở nhà với key
 
 1. Google Maps: mở một địa điểm cách vài km, **Chia sẻ**, chọn **Moto Nav**.
 2. Bấm **Xem trên bản đồ** để chắc đúng chỗ.

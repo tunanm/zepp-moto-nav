@@ -10,7 +10,9 @@
     <string name="go">Bắt đầu đi</string>
     <string name="check_on_map">Xem trên bản đồ</string>
     <string name="no_map_app">Không có app bản đồ</string>
-    <string name="simulate">Chạy mô phỏng (ngồi nhà thử)</string>
+    <string name="simulate">Chạy mô phỏng tuyến đường này</string>
+    <string name="demo">Chạy thử không cần key</string>
+    <string name="demo_title">Chuyến đi giả</string>
     <string name="always_speak">Luôn đọc hướng rẽ (tắt thì chỉ đọc khi mất đồng hồ)</string>
     <string name="avoid_highways">Tránh cao tốc</string>
     <string name="log_position">Ghi tọa độ và điểm đến vào log</string>
