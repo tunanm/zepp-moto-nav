@@ -3,11 +3,16 @@
 
 export const BASE_URL = 'http://127.0.0.1:47825'
 
-const POLL_WAIT_MS = 5000
-const FETCH_TIMEOUT_MS = 9000
+// Khi đang đo, gói mới có mỗi giây nên chờ lâu hơn vài giây nghĩa là yêu cầu đã treo.
+const POLL_WAIT_MS = 2000
+const FETCH_TIMEOUT_MS = 4000
 const RETRY_MS = 1000
 // Đồng hồ im lặng lâu hơn mức này thì ngừng hỏi điện thoại.
 const WATCH_IDLE_MS = 30000
+
+const BEAT_MS = 1000
+// Nhịp timer trễ hơn mức này nghĩa là chính Side Service bị treo hoặc bị hệ thống làm chậm.
+const BEAT_LATE_MS = 2500
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -29,6 +34,10 @@ export class Relay {
     this.lastWatchAt = 0
     this.polling = false
     this.stopped = false
+    // Mã của lần khởi động này: đổi mã nghĩa là Side Service đã bị tắt rồi mở lại.
+    this.id = Math.random().toString(36).slice(2, 8)
+    this.diag = { start: 1, late: 0, http: 0, error: '', send: 0, idle: 0 }
+    this.beatAt = 0
   }
 
   // Đồng hồ phải gửi tin trước thì chiều ngược lại mới thông, nên vòng lặp chỉ bắt đầu ở đây.
@@ -44,11 +53,16 @@ export class Relay {
 
   async poll() {
     this.polling = true
+    this.beatAt = Date.now()
+    const beat = setInterval(() => this.beat(), BEAT_MS)
     while (!this.stopped && Date.now() - this.lastWatchAt < WATCH_IDLE_MS) {
       let next
       try {
-        next = await this.http('GET', `/v1/next?run=${this.run}&after=${this.seq}&wait=${POLL_WAIT_MS}`)
+        next = await this.http('GET', `/v1/next?run=${this.run}&after=${this.seq}&wait=${POLL_WAIT_MS}${this.diagQuery()}`)
+        this.diag = { start: 0, late: 0, http: 0, error: '', send: 0, idle: 0 }
       } catch (error) {
+        this.diag.http++
+        this.diag.error = describe(error).replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40)
         this.log(`next failed: ${describe(error)}`)
         this.toWatch({ method: 'link', params: { ok: false, error: describe(error) } })
         await sleep(RETRY_MS)
@@ -65,14 +79,32 @@ export class Relay {
         this.toWatch({ method: 'link', params: { ok: true } })
       }
     }
+    clearInterval(beat)
+    if (!this.stopped) this.diag.idle++
     this.polling = false
   }
 
-  async forwardAck({ run, seq, rx, boot, battery }) {
+  beat() {
+    const now = Date.now()
+    const gap = now - this.beatAt
+    if (gap > BEAT_LATE_MS) this.diag.late = Math.max(this.diag.late, gap)
+    this.beatAt = now
+  }
+
+  /** Chỉ kèm khi có chuyện bất thường. Giữ lại tới khi một yêu cầu thành công. */
+  diagQuery() {
+    this.beat()
+    const { start, late, http, error, send, idle } = this.diag
+    if (!start && !late && !http && !send && !idle) return ''
+    return `&diag=id-${this.id}.start-${start}.late-${late}.http-${http}.${error || 'ok'}.send-${send}.idle-${idle}`
+  }
+
+  async forwardAck({ run, seq, rx, boot, battery, diag }) {
     const sentAt = run === this.run ? this.sentAt.get(seq) : undefined
     for (const old of this.sentAt.keys()) if (old <= seq) this.sentAt.delete(old)
     let body = `run=${run}&seq=${seq}&rx=${rx}&boot=${boot}`
     if (battery !== null && battery !== undefined) body += `&battery=${battery}`
+    if (diag) body += `&diag=${diag}`
     if (sentAt !== undefined) body += `&ble=${Date.now() - sentAt}`
     try {
       await this.http('POST', '/v1/ack', body)
@@ -83,7 +115,10 @@ export class Relay {
 
   // Không chờ gửi xong: BLE nghẽn không được giữ vòng lấy gói mới.
   toWatch(msg) {
-    this.send(msg).catch((error) => this.log(`send ${msg.method} failed: ${describe(error)}`))
+    this.send(msg).catch((error) => {
+      this.diag.send++
+      this.log(`send ${msg.method} failed: ${describe(error)}`)
+    })
   }
 
   async http(method, path, body) {

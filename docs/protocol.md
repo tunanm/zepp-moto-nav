@@ -27,6 +27,15 @@ Body dạng form: `run=…&seq=12&rx=12&boot=ab12cd&battery=80&ble=95`
 - `battery`: pin đồng hồ (%), có thể thiếu.
 - `ble`: số ms từ lúc Side Service gửi gói đến lúc nhận xác nhận, có thể thiếu.
 
+### Tham số `diag`
+
+Có thể kèm vào cả hai yêu cầu trên, chỉ khi vừa có chuyện bất thường. Điện thoại ghi vào cột cuối của CSV.
+
+- Từ Side Service (dòng `side`): `id` mã lần khởi động, `start` 1 nếu vừa khởi động, `late` nhịp timer trễ nhất (ms),
+  `http` số yêu cầu HTTP hỏng và lỗi cuối, `send` số lần gửi sang đồng hồ hỏng, `idle` số lần ngừng hỏi vì đồng hồ im lặng.
+- Từ đồng hồ (dòng `watch`, lặp lại tối đa 3 lần): `silent` đợt im lặng dài bao nhiêu ms, `checks` số lần kiểm tra trong đợt đó,
+  `down` số lần `connectStatus()` báo mất Bluetooth, `failed` số lần gửi hỏng.
+
 Trả về 409 nếu `run` hoặc `seq` không thuộc lượt đo hiện tại.
 
 ## Side Service <-> đồng hồ
@@ -39,7 +48,7 @@ Tin một chiều của ZML (`this.call`), dạng `{method, params}`.
 | Đồng hồ gửi | `ack` | `run, seq, rx, boot, battery` | Mỗi gói nhận được |
 | Đồng hồ gửi | `alive` | | Trả lời `link` |
 | Đồng hồ nhận | `pkt` | `run, seq, total` | Có gói mới |
-| Đồng hồ nhận | `link` | `ok, error?` | Không có gói sau 5 giây, hoặc gọi điện thoại bị lỗi |
+| Đồng hồ nhận | `link` | `ok, error?` | Không có gói sau 2 giây, hoặc gọi điện thoại bị lỗi |
 
 Đồng hồ phải gửi tin trước thì Side Service mới gửi sang được (yêu cầu của ZML), nên `hello` luôn đi đầu.
 Đồng hồ im lặng quá 30 giây thì Side Service ngừng hỏi điện thoại.

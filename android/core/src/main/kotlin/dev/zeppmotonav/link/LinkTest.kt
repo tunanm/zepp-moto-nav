@@ -106,6 +106,9 @@ class LinkTest(
 
     fun event(name: String) = lock.withLock { write(clock(), name) }
 
+    /** [text] nằm ở cột cuối của CSV. */
+    fun note(name: String, text: String) = lock.withLock { write(clock(), name, null, null, null, null, text) }
+
     fun finish(): Summary = lock.withLock {
         finished = true
         changed.signalAll()

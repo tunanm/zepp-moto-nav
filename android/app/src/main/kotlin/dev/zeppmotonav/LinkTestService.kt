@@ -95,6 +95,7 @@ class LinkTestService : Service() {
                     Intent.ACTION_SCREEN_ON -> test.screen(off = false)
                     PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED ->
                         test.event(if (power.isDeviceIdleMode) "doze_on" else "doze_off")
+                    LIGHT_IDLE_CHANGED -> lightDoze()
                 }
             }
         }
@@ -108,17 +109,24 @@ class LinkTestService : Service() {
                 throw e
             }
             test.event(if (power.isIgnoringBatteryOptimizations(packageName)) "battery_exempt" else "battery_optimized")
+            test.event(if (power.isIgnoringBatteryOptimizations(ZEPP_PACKAGE)) "zepp_exempt" else "zepp_optimized")
             registerReceiver(
                 receiver,
                 IntentFilter().apply {
                     addAction(Intent.ACTION_SCREEN_OFF)
                     addAction(Intent.ACTION_SCREEN_ON)
                     addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
+                    if (LIGHT_IDLE_CHANGED != null) addAction(LIGHT_IDLE_CHANGED)
                 },
             )
             state = State.Running(test, log)
             wakeLock.acquire(WAIT_LIMIT_MS + total * PERIOD_MS + TAIL_MS)
             waitForWatch(System.nanoTime())
+        }
+
+        private fun lightDoze() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+            test.event(if (power.isDeviceLightIdleMode) "light_doze_on" else "light_doze_off")
         }
 
         /** Chỉ bắt đầu đếm khi Side Service đã hỏi lần đầu, để không tính mất gói lúc chưa mở app. */
@@ -163,6 +171,13 @@ class LinkTestService : Service() {
     companion object {
         const val LONG_TEST = 30 * 60
         const val SHORT_TEST = 2 * 60
+        private const val ZEPP_PACKAGE = "com.huami.watch.hmwatchmanager"
+        private val LIGHT_IDLE_CHANGED: String? =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                PowerManager.ACTION_DEVICE_LIGHT_IDLE_MODE_CHANGED
+            } else {
+                null
+            }
         private const val TAG = "MotoNavLink"
         private const val EXTRA_TOTAL = "total"
         private const val ACTION_STOP = "stop"

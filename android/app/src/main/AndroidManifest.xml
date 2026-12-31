@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Để đọc được app Zepp có được miễn tối ưu pin không. -->
+    <queries>
+        <package android:name="com.huami.watch.hmwatchmanager" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_app"

@@ -12,7 +12,8 @@ import java.net.URI
 import kotlin.concurrent.thread
 
 class LinkServerTest {
-    private val test = LinkTest(run = 7, total = 5, clock = { System.nanoTime() / 1_000_000 }, log = {})
+    private val lines = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val test = LinkTest(run = 7, total = 5, clock = { System.nanoTime() / 1_000_000 }, log = { lines += it })
     private val server = LinkServer(test, port = 0)
 
     @Before fun start() = server.start()
@@ -47,6 +48,16 @@ class LinkServerTest {
     @Test
     fun `an empty poll reports seq 0`() {
         assertEquals("""{"v":1,"run":7,"seq":0,"total":5}""", http("GET", "/v1/next?run=7&after=0&wait=50").second)
+    }
+
+    @Test
+    fun `diagnostics go to the last csv column and unsafe text is dropped`() {
+        test.tick()
+        http("GET", "/v1/next?run=0&after=0&wait=0&diag=id-ab.late-3000")
+        http("GET", "/v1/next?run=0&after=0&wait=0&diag=a,b")
+        http("POST", "/v1/ack", "run=7&seq=1&rx=1&boot=ab12&diag=silent-9000.down-2")
+        val notes = lines.filter { ",side," in it || ",watch," in it }.map { it.substringAfter(',') }
+        assertEquals(listOf("side,,,,,id-ab.late-3000", "watch,,,,,silent-9000.down-2"), notes)
     }
 
     @Test

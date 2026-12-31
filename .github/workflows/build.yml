@@ -17,6 +17,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Giữ nguyên khóa debug giữa các lần build để cài đè được bản cũ trên điện thoại.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
       - run: ./gradlew --console=plain :core:test :app:assembleDebug
         working-directory: android
       - uses: actions/upload-artifact@v7

@@ -1,4 +1,5 @@
 import { BasePage } from '@zeppos/zml/base-page'
+import { connectStatus } from '@zos/ble'
 import { getDeviceInfo } from '@zos/device'
 import {
   pauseDropWristScreenOff,
@@ -15,6 +16,8 @@ import { Counter } from '../shared/counter'
 const MAX_BRIGHT_MS = 2147483000
 // Im lặng quá mức này thì chào lại để nối lại đường truyền.
 const QUIET_MS = 6000
+// Báo mỗi đợt im lặng trong vài xác nhận liền nhau, phòng khi xác nhận đầu bị mất.
+const REPORT_TIMES = 3
 
 Page(
   BasePage({
@@ -24,6 +27,9 @@ Page(
       this.battery = new Battery()
       this.lastMessageAt = 0
       this.lastHelloAt = 0
+      this.quiet = { checks: 0, down: 0, failed: 0 }
+      this.report = ''
+      this.reportLeft = 0
       this.status = 'Đang nối điện thoại...'
       // Màn hình tắt khoảng 10 giây thì hệ thống thoát mini app, nên giữ sáng suốt lượt đo.
       setPageBrightTime({ brightTime: MAX_BRIGHT_MS })
@@ -55,6 +61,10 @@ Page(
 
     checkLink() {
       const now = Date.now()
+      if (now - this.lastMessageAt >= QUIET_MS) {
+        this.quiet.checks++
+        if (!connectStatus()) this.quiet.down++
+      }
       if (now - this.lastMessageAt < QUIET_MS || now - this.lastHelloAt < QUIET_MS) return
       this.status = 'Mất tín hiệu, đang nối lại'
       this.render()
@@ -67,16 +77,33 @@ Page(
     },
 
     tell(msg) {
-      this.call(msg).catch((error) => this.error(`${msg.method} failed`, error))
+      this.call(msg).catch((error) => {
+        this.quiet.failed++
+        this.error(`${msg.method} failed`, error)
+      })
+    },
+
+    // Trong lúc im lặng, Bluetooth có thật sự ngắt không? Kèm vào xác nhận để điện thoại ghi log.
+    endQuiet(now) {
+      const { checks, down, failed } = this.quiet
+      if (checks || failed) {
+        this.report = `silent-${now - this.lastMessageAt}.checks-${checks}.down-${down}.failed-${failed}`
+        this.reportLeft = REPORT_TIMES
+      }
+      this.quiet = { checks: 0, down: 0, failed: 0 }
     },
 
     onCall(msg) {
-      this.lastMessageAt = Date.now()
+      const now = Date.now()
+      if (this.lastMessageAt) this.endQuiet(now)
+      this.lastMessageAt = now
       if (msg.method === 'pkt') {
         if (!this.counter.receive(msg.params)) return
         const { run, seq, rx } = this.counter
         const battery = this.battery.getCurrent()
-        this.tell({ method: 'ack', params: { run, seq, rx, boot: this.boot, battery } })
+        const diag = this.reportLeft > 0 ? this.report : undefined
+        if (this.reportLeft > 0) this.reportLeft--
+        this.tell({ method: 'ack', params: { run, seq, rx, boot: this.boot, battery, diag } })
         this.status = `Pin ${battery}%`
       } else if (msg.method === 'link') {
         this.status = msg.params.ok ? 'Đã nối, chờ gói' : `Lỗi: ${msg.params.error}`

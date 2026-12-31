@@ -83,7 +83,13 @@ class LinkServer(
         }
     }
 
+    /** Ghi chú chẩn đoán từ Side Service hoặc đồng hồ. Chỉ nhận ký tự an toàn cho CSV. */
+    private fun note(event: String, form: Map<String, String>) {
+        form["diag"]?.takeIf { it.matches(DIAG) }?.let { test.note(event, it) }
+    }
+
     private fun next(client: Socket, query: Map<String, String>) {
+        note("side", query)
         val packet = test.next(
             run = query["run"]?.toLongOrNull() ?: 0,
             after = query["after"]?.toIntOrNull() ?: 0,
@@ -102,6 +108,7 @@ class LinkServer(
         if (run == null || seq == null || rx == null || boot == null) {
             return respond(client, 400, """{"error":"bad_ack"}""")
         }
+        note("watch", form)
         val ok = test.ack(
             Ack(run, seq, rx, boot, form["battery"]?.toIntOrNull(), form["ble"]?.toIntOrNull()),
         )
@@ -129,6 +136,7 @@ class LinkServer(
         private const val MAX_LINE = 4_096
         private val LOOPBACK = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
         private val BOOT = Regex("[a-z0-9]{1,16}")
+        private val DIAG = Regex("[A-Za-z0-9_.-]{1,160}")
         private val REASONS = mapOf(
             200 to "OK",
             400 to "Bad Request",

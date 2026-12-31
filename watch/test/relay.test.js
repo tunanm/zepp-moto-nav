@@ -67,6 +67,18 @@ test('lỗi HTTP được báo sang đồng hồ rồi thử lại', async () =>
   relay.stop()
 })
 
+test('lỗi được kể lại trong yêu cầu kế tiếp, xong thì thôi', async () => {
+  const { relay, requests } = setup([packet(1), new Error('timeout!'), packet(2)])
+  relay.onWatchMessage({ method: 'hello' })
+  await tick(1100)
+  const diag = requests.map((r) => (r.url.match(/&diag=(.*)$/) || [])[1])
+  assert.match(diag[0], /^id-\w+\.start-1\./)
+  assert.equal(diag[1], undefined)
+  assert.match(diag[2], /start-0\.late-0\.http-1\.timeout_\.send-0\.idle-0$/)
+  assert.equal(diag[3], undefined)
+  relay.stop()
+})
+
 test('BLE nghẽn không giữ vòng lấy gói', async () => {
   const { relay, requests } = setup([packet(1), packet(2)], { send: () => new Promise(() => {}) })
   relay.onWatchMessage({ method: 'hello' })

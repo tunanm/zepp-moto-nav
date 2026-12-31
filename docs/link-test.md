@@ -65,4 +65,5 @@ Ngưỡng đề xuất để sang bước 2: thiếu không quá 1%, thiếu li�
 
 `ms` là thời gian từ lúc điện thoại khởi động. `event` gồm `gen` (sinh gói), `fetch` (Side Service đã lấy),
 `ack` (đồng hồ đã nhận), `contact`, `screen_on`, `screen_off`, `doze_on`, `doze_off`, `battery_exempt`,
-`battery_optimized`. Các dòng cuối bắt đầu bằng `#` là phần tóm tắt.
+`battery_optimized`, `zepp_exempt`, `zepp_optimized`, `light_doze_on`, `light_doze_off` (Android 13 trở lên), và `side`, `watch`
+(ghi chú lỗi, xem `docs/protocol.md`). Các dòng cuối bắt đầu bằng `#` là phần tóm tắt.
