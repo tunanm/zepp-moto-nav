@@ -12,7 +12,7 @@ const { resolveBinary } = createRequire(import.meta.url)('@zeppos/qjsc')
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 // `zeus preview` không rút gọn mã như `zeus build`, nên cú pháp quá mới chỉ lộ ra ở preview.
-// Ví dụ: zml 0.0.50 dùng class field, qjsc báo "invalid property name".
+// Ví dụ: zml 0.0.50 có class field tên `set`, qjsc báo "invalid property name".
 for (const entry of ['app.js', 'page/index.js', 'app-side/index.js']) {
   test(`qjsc biên dịch được ${entry} khi chưa rút gọn`, () => {
     const dir = mkdtempSync(join(tmpdir(), 'qjsc-'))

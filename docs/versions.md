@@ -13,7 +13,7 @@ Tra ngày 2026-12-28.
 | Kotlin | 2.5.0 |
 | compileSdk / targetSdk / minSdk | 36 / 36 / 29 |
 
-Bản zml 0.0.50 dùng class field, còn `qjsc` 1.0.2 của Zeus không hiểu cú pháp này nên `zeus preview` dừng với lỗi
+Bản zml 0.0.50 có class field tên `set`, `qjsc` 1.0.2 của Zeus hiểu nhầm là từ khóa nên `zeus preview` dừng với lỗi
 `SyntaxError: invalid property name at app.js:1`. `zeus build` không gặp lỗi này. `watch/test/qjsc.test.js`
 kiểm tra điều đó, nên hãy chạy `npm test` trước khi nâng phiên bản zml.
 
