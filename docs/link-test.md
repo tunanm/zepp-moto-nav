@@ -58,7 +58,10 @@ Trong log có dòng `period_1000` hoặc `period_3000`. Các ngưỡng tính the
 - 1 giây một gói: 5 đợt đứt 45 đến 81 giây trong hai lượt, thiếu 9,3% và 13,4%. Chưa đạt.
 - Cả 5 đợt trùng với lúc Bluetooth Classic ngắt, mã 0x0E (Connection Rejected Security Reasons), theo
   `adb shell dumpsys bluetooth_manager`. Zepp không bị đóng băng hay bị tắt trong các đợt này.
-- Chưa biết vì sao bị ngắt. Ngoài lúc đo chưa thấy mã 0x0E, nên cần thử xem có phải do gửi dày.
+- 3 giây một gói: 600/600 gói có xác nhận trong 30 phút, tắt màn hình thiếu 0/597, không đợt đứt nào.
+  Trễ khứ hồi giữa 417 ms, p95 812 ms, lớn nhất 1472 ms.
+- Gửi thưa có vẻ tránh được việc ngắt, nhưng mới có một lượt nên chưa chắc. Bước 3 không gửi đều mỗi giây,
+  và đồng hồ vẫn phải xử lý được khi mất tín hiệu tới khoảng 80 giây.
 
 ## Đọc kết quả
 
