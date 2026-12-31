@@ -36,7 +36,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npm ci
+      # npm 10 từ chối package-lock.json này với `npm ci` vì hai bản @types/node.
+      - run: npm install
       - run: npm test
       - run: npx zeus build
       - run: ls -la dist && ls dist/*.zab
