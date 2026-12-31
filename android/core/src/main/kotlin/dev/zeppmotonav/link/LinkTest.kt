@@ -4,20 +4,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-data class Packet(val run: Long, val seq: Int, val total: Int)
-
-data class Ack(
-    val run: Long,
-    val seq: Int,
-    /** Số gói đồng hồ đã nhận kể từ khi mở trang. */
-    val rx: Int,
-    /** Mã ngẫu nhiên của mỗi lần mở trang trên đồng hồ. */
-    val boot: String,
-    val battery: Int?,
-    /** Từ lúc Side Service gửi đến lúc nó nhận xác nhận, tính bằng ms. */
-    val bleMs: Int?,
-)
-
 /**
  * Một lượt đo. Bộ đếm luôn chỉ giữ giá trị mới nhất, giống dữ liệu dẫn đường:
  * bên nhận chậm quá một nhịp thì gói cũ bị bỏ và tính là mất.
@@ -25,11 +11,11 @@ data class Ack(
  * [clock] phải là đồng hồ đơn điệu, vẫn chạy khi máy ngủ (Android: elapsedRealtime).
  */
 class LinkTest(
-    val run: Long,
-    val total: Int,
+    override val run: Long,
+    override val total: Int,
     private val clock: () -> Long,
     private val log: (String) -> Unit,
-) {
+) : Feed {
     private val lock = ReentrantLock()
     private val changed = lock.newCondition()
 
@@ -64,8 +50,7 @@ class LinkTest(
         latest < total
     }
 
-    /** Chờ tối đa [waitMs] để có gói mới hơn [after]; null nếu chưa có. */
-    fun next(run: Long, after: Int, waitMs: Long): Packet? = lock.withLock {
+    override fun next(run: Long, after: Int, waitMs: Long): Packet? = lock.withLock {
         if (!contacted) {
             contacted = true
             write(clock(), "contact")
@@ -76,15 +61,14 @@ class LinkTest(
         if (latest > seen) Packet(this.run, latest, total) else null
     }
 
-    /** Gọi sau khi đã ghi xong phản hồi HTTP chứa gói [seq]. */
-    fun markFetched(seq: Int) = lock.withLock {
+    override fun markFetched(seq: Int) = lock.withLock {
         if (seq in 1..latest && fetchedAt[seq] == NONE) {
             fetchedAt[seq] = clock()
             write(fetchedAt[seq], "fetch", seq)
         }
     }
 
-    fun ack(ack: Ack): Boolean = lock.withLock {
+    override fun ack(ack: Ack): Boolean = lock.withLock {
         if (ack.run != run || ack.seq !in 1..latest) return false
         rxByBoot[ack.boot] = maxOf(rxByBoot[ack.boot] ?: 0, ack.rx)
         if (ack.battery != null) {
@@ -107,7 +91,7 @@ class LinkTest(
     fun event(name: String) = lock.withLock { write(clock(), name) }
 
     /** [text] nằm ở cột cuối của CSV. */
-    fun note(name: String, text: String) = lock.withLock { write(clock(), name, null, null, null, null, text) }
+    override fun note(name: String, text: String) = lock.withLock { write(clock(), name, null, null, null, null, text) }
 
     fun finish(): Summary = lock.withLock {
         finished = true

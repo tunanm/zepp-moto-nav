@@ -13,8 +13,10 @@ import java.util.concurrent.Executors
 
 /** HTTP server tối giản, chỉ nghe trên 127.0.0.1. Giao thức: docs/protocol.md. */
 class LinkServer(
-    private val test: LinkTest,
+    private val feed: Feed,
     private val port: Int = PORT,
+    /** Kiểm tra mã của Side Service, xem [Pairing]. */
+    private val authorize: (String?) -> Boolean = { true },
     private val onError: (Throwable) -> Unit = {},
 ) : AutoCloseable {
     private val socket = ServerSocket()
@@ -77,27 +79,34 @@ class LinkServer(
         val path = requestLine[1].substringBefore('?')
         val query = parseForm(requestLine[1].substringAfter('?', ""))
         when ("$method $path") {
-            "GET /v1/next" -> next(client, query)
-            "POST /v1/ack" -> ack(client, parseForm(body))
+            "GET /v1/next" -> if (allowed(client, query)) next(client, query)
+            "POST /v1/ack" -> parseForm(body).let { if (allowed(client, it)) ack(client, it) }
             else -> respond(client, 404, """{"error":"not_found"}""")
         }
     }
 
+    private fun allowed(client: Socket, form: Map<String, String>): Boolean {
+        if (authorize(form["key"])) return true
+        respond(client, 403, """{"error":"not_paired"}""")
+        return false
+    }
+
     /** Ghi chú chẩn đoán từ Side Service hoặc đồng hồ. Chỉ nhận ký tự an toàn cho CSV. */
     private fun note(event: String, form: Map<String, String>) {
-        form["diag"]?.takeIf { it.matches(DIAG) }?.let { test.note(event, it) }
+        form["diag"]?.takeIf { it.matches(DIAG) }?.let { feed.note(event, it) }
     }
 
     private fun next(client: Socket, query: Map<String, String>) {
         note("side", query)
-        val packet = test.next(
+        val packet = feed.next(
             run = query["run"]?.toLongOrNull() ?: 0,
             after = query["after"]?.toIntOrNull() ?: 0,
             waitMs = (query["wait"]?.toLongOrNull() ?: 0).coerceIn(0, MAX_WAIT_MS),
         )
         val seq = packet?.seq ?: 0
-        respond(client, 200, """{"v":1,"run":${test.run},"seq":$seq,"total":${test.total}}""")
-        if (packet != null) test.markFetched(packet.seq)
+        val nav = packet?.nav?.let { ""","nav":$it""" } ?: ""
+        respond(client, 200, """{"v":1,"run":${feed.run},"seq":$seq,"total":${feed.total}$nav}""")
+        if (packet != null) feed.markFetched(packet.seq)
     }
 
     private fun ack(client: Socket, form: Map<String, String>) {
@@ -109,8 +118,11 @@ class LinkServer(
             return respond(client, 400, """{"error":"bad_ack"}""")
         }
         note("watch", form)
-        val ok = test.ack(
-            Ack(run, seq, rx, boot, form["battery"]?.toIntOrNull(), form["ble"]?.toIntOrNull()),
+        val ok = feed.ack(
+            Ack(
+                run, seq, rx, boot, form["battery"]?.toIntOrNull(), form["ble"]?.toIntOrNull(),
+                form["shown"]?.takeIf { it.matches(DIAG) },
+            ),
         )
         respond(client, if (ok) 200 else 409, """{"ok":$ok}""")
     }
@@ -140,6 +152,7 @@ class LinkServer(
         private val REASONS = mapOf(
             200 to "OK",
             400 to "Bad Request",
+            403 to "Forbidden",
             404 to "Not Found",
             409 to "Conflict",
             413 to "Content Too Large",
