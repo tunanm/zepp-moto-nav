@@ -27,7 +27,8 @@
         { "name": "active-2-round", "deviceSource": 10092800 },
         { "name": "active-2-round", "deviceSource": 10092801 },
         { "name": "active-2-round", "deviceSource": 10092803 },
-        { "name": "active-2-round", "deviceSource": 10092807 }
+        { "name": "active-2-round", "deviceSource": 10092807 },
+        { "name": "active-2-round", "deviceSource": 10617091 }
       ],
       "designWidth": 466
     },

@@ -26,6 +26,9 @@ Theo [danh sách thiết bị](https://docs.zepp.com/docs/reference/related-reso
 | Active 2 (Round) | 4.2 | 466 x 466 | 8913152, 8913153, 8913155, 8913159, 10092800, 10092801, 10092803, 10092807 |
 | Active 2 (Square) | 4.2 | 390 x 450 | 10223872, 10223873, 10223875 |
 
+- Bản tròn có ba model, theo danh sách thiết bị mà Zeus tải về: A2437 (8913155, 8913159, 10092803, 10092807),
+  A2433 có NFC (8913152, 8913153, 10092800, 10092801) và A2552 (10617091, chưa có trong tài liệu trên web).
+  `zeus preview` đóng gói riêng cho từng bản, nên phải chọn đúng.
 - Màn hình tắt khoảng 10 giây thì hệ thống thoát mini app
   ([setWakeUpRelaunch](https://docs.zepp.com/docs/reference/device-app-api/newAPI/display/setWakeUpRelaunch/)).
   Bước 1 giữ màn hình đồng hồ sáng bằng `setPageBrightTime`, `pauseDropWristScreenOff`, `pausePalmScreenOff`.
