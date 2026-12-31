@@ -20,6 +20,7 @@ function setup(responses, { send } = {}) {
     },
     send: send ?? (async (msg) => void sent.push(msg)),
     log: () => {},
+    key: 'k1',
   })
   return { relay, requests, sent }
 }
@@ -54,14 +55,14 @@ test('xác nhận được gửi về điện thoại kèm thời gian BLE', asy
   relay.onWatchMessage({ method: 'ack', params: { run: 7, seq: 1, rx: 1, boot: 'ab', battery: 80 } })
   await tick()
   const ack = requests.find((r) => r.method === 'POST')
-  assert.match(ack.body, /^run=7&seq=1&rx=1&boot=ab&battery=80&ble=\d+$/)
+  assert.match(ack.body, /^key=k1&run=7&seq=1&rx=1&boot=ab&battery=80&ble=\d+$/)
   relay.stop()
 })
 
 test('lỗi HTTP được báo sang đồng hồ rồi thử lại', async () => {
   const { relay, sent } = setup([new Error('refused'), { status: 500, body: '' }, packet(1)])
   relay.onWatchMessage({ method: 'hello' })
-  await tick(2100)
+  await tick(6100)
   assert.deepEqual(sent.map((m) => m.method), ['link', 'link', 'pkt'])
   assert.deepEqual(sent.slice(0, 2).map((m) => m.params.error), ['refused', 'http 500'])
   relay.stop()
@@ -70,12 +71,25 @@ test('lỗi HTTP được báo sang đồng hồ rồi thử lại', async () =>
 test('lỗi được kể lại trong yêu cầu kế tiếp, xong thì thôi', async () => {
   const { relay, requests } = setup([packet(1), new Error('timeout!'), packet(2)])
   relay.onWatchMessage({ method: 'hello' })
-  await tick(1100)
+  await tick(3100)
   const diag = requests.map((r) => (r.url.match(/&diag=(.*)$/) || [])[1])
   assert.match(diag[0], /^id-\w+\.start-1\./)
   assert.equal(diag[1], undefined)
   assert.match(diag[2], /start-0\.late-0\.http-1\.timeout_\.send-0\.idle-0$/)
   assert.equal(diag[3], undefined)
+  relay.stop()
+})
+
+test('gói dẫn đường và số mét đang hiện đi qua nguyên vẹn', async () => {
+  const nav = { st: 'go', i: 1, t: 'l', d: 120, r: 'Phố Huế' }
+  const { relay, requests, sent } = setup([{ status: 200, body: { v: 1, run: 7, seq: 1, total: 0, nav } }])
+  relay.onWatchMessage({ method: 'hello' })
+  await tick()
+  assert.match(requests[0].url, /&key=k1/)
+  assert.deepEqual(sent[0].params.nav, nav)
+  relay.onWatchMessage({ method: 'ack', params: { run: 7, seq: 1, rx: 1, boot: 'ab', shown: 'd-110.b1-1-198' } })
+  await tick()
+  assert.match(requests.find((r) => r.method === 'POST').body, /&shown=d-110\.b1-1-198&/)
   relay.stop()
 })
 

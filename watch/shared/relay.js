@@ -6,7 +6,8 @@ export const BASE_URL = 'http://127.0.0.1:47825'
 // Dài hơn nhịp thưa nhất (3 giây), nếu không sẽ phải gửi thêm tin `link` giữa hai gói.
 const POLL_WAIT_MS = 4000
 const FETCH_TIMEOUT_MS = 6000
-const RETRY_MS = 1000
+// Bằng nhịp gửi: báo lỗi dày hơn chỉ làm Bluetooth bận thêm.
+const RETRY_MS = 3000
 // Đồng hồ im lặng lâu hơn mức này thì ngừng hỏi điện thoại.
 const WATCH_IDLE_MS = 30000
 
@@ -22,11 +23,13 @@ export class Relay {
    * @param {(req: object) => Promise<{status: number, body: unknown}>} deps.fetch
    * @param {(msg: object) => Promise<void>} deps.send gửi sang đồng hồ
    * @param {(text: string) => void} deps.log
+   * @param {string} deps.key mã để điện thoại nhận ra Side Service này
    */
-  constructor({ fetch, send, log, baseUrl = BASE_URL }) {
+  constructor({ fetch, send, log, key, baseUrl = BASE_URL }) {
     this.fetch = fetch
     this.send = send
     this.log = log
+    this.key = key
     this.baseUrl = baseUrl
     this.run = 0
     this.seq = 0
@@ -58,7 +61,7 @@ export class Relay {
     while (!this.stopped && Date.now() - this.lastWatchAt < WATCH_IDLE_MS) {
       let next
       try {
-        next = await this.http('GET', `/v1/next?run=${this.run}&after=${this.seq}&wait=${POLL_WAIT_MS}${this.diagQuery()}`)
+        next = await this.http('GET', `/v1/next?run=${this.run}&after=${this.seq}&wait=${POLL_WAIT_MS}&key=${this.key}${this.diagQuery()}`)
         this.diag = { start: 0, late: 0, http: 0, error: '', send: 0, idle: 0 }
       } catch (error) {
         this.diag.http++
@@ -74,7 +77,7 @@ export class Relay {
         this.run = next.run
         this.seq = next.seq
         this.sentAt.set(next.seq, Date.now())
-        this.toWatch({ method: 'pkt', params: { run: next.run, seq: next.seq, total: next.total } })
+        this.toWatch({ method: 'pkt', params: { run: next.run, seq: next.seq, total: next.total, nav: next.nav } })
       } else {
         this.toWatch({ method: 'link', params: { ok: true } })
       }
@@ -99,11 +102,12 @@ export class Relay {
     return `&diag=id-${this.id}.start-${start}.late-${late}.http-${http}.${error || 'ok'}.send-${send}.idle-${idle}`
   }
 
-  async forwardAck({ run, seq, rx, boot, battery, diag }) {
+  async forwardAck({ run, seq, rx, boot, battery, diag, shown }) {
     const sentAt = run === this.run ? this.sentAt.get(seq) : undefined
     for (const old of this.sentAt.keys()) if (old <= seq) this.sentAt.delete(old)
-    let body = `run=${run}&seq=${seq}&rx=${rx}&boot=${boot}`
+    let body = `key=${this.key}&run=${run}&seq=${seq}&rx=${rx}&boot=${boot}`
     if (battery !== null && battery !== undefined) body += `&battery=${battery}`
+    if (shown) body += `&shown=${shown}`
     if (diag) body += `&diag=${diag}`
     if (sentAt !== undefined) body += `&ble=${Date.now() - sentAt}`
     try {
@@ -133,6 +137,7 @@ export class Relay {
     })
     try {
       const res = await Promise.race([this.fetch(request), timeout])
+      if (res.status === 403) throw new Error('chưa ghép')
       if (res.status !== undefined && res.status !== 200) throw new Error(`http ${res.status}`)
       return typeof res.body === 'string' ? JSON.parse(res.body) : res.body
     } finally {
